@@ -58,7 +58,20 @@ Antigravity doesn't expand `~`, and resolves relative paths from the config file
 
 You only need this once: new skills linked into `~/.agents/skills/` show up automatically.
 
-Steps 1 and 2 link each skill folder on its own, so other skills already in those directories are left alone. Run them again after adding a skill.
+### 4. Link the Claude agents into `~/.claude/agents/` (Claude Code only)
+
+`agents/claude/` holds Claude Code custom agents. `margaret-hamilton.md` loads her skill at startup and stops her editing files, which a skill can only ask. Her instructions stay in the skill.
+
+```bash
+mkdir -p ~/.claude/agents
+for f in ~/agent-skills/agents/claude/*.md; do
+  ln -sfn "$f" ~/.claude/agents/"$(basename "$f")"
+done
+```
+
+Run `claude --agent margaret-hamilton` to start a session as her. You never start engineers yourself: she creates each one with `delegate_task`, on whichever provider suits the task.
+
+Steps 1, 2 and 4 link each skill or agent on its own, so other files already in those directories are left alone. Run them again after adding a skill or agent.
 
 To update: `git -C ~/agent-skills pull`. The symlinks pick up changes straight away.
 
@@ -68,3 +81,4 @@ To update: `git -C ~/agent-skills pull`. The symlinks pick up changes straight a
 - `SKILL.md` is required. It holds the frontmatter plus the core persona and workflow.
 - `references/` is optional. These files are read only when `SKILL.md` points the agent to them.
 - `scripts/` is optional. Deterministic helpers the skill can run. Keep them executable (`chmod +x`).
+- `agents/claude/<name>.md` is optional. Its `name:` must match the skill's, and its body should only point to the skill, so the instructions live in one place.
