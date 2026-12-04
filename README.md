@@ -11,11 +11,14 @@ Personal agent skills, kept in one repo and symlinked into the shared `~/.agents
 
 ## Setup on a new device
 
-Clone the repo:
+Clone the repo anywhere you like, then move into it:
 
 ```bash
-git clone <repo-url> ~/agent-skills
+git clone <repo-url> agent-skills
+cd agent-skills
 ```
+
+Run steps 1, 2 and 4 from inside this folder. Each link records the folder's full path through `$PWD`, so it keeps working after you leave the folder. If you move the repo later, run the steps again.
 
 ### 1. Link into `~/.agents/skills/`
 
@@ -23,8 +26,8 @@ git clone <repo-url> ~/agent-skills
 
 ```bash
 mkdir -p ~/.agents/skills
-for d in ~/agent-skills/*/; do
-  [ -f "$d/SKILL.md" ] && ln -sfn "${d%/}" ~/.agents/skills/"$(basename "$d")"
+for d in */; do
+  [ -f "$d/SKILL.md" ] && ln -sfn "$PWD/${d%/}" ~/.agents/skills/"$(basename "$d")"
 done
 ```
 
@@ -34,8 +37,8 @@ Claude Code doesn't read `~/.agents/skills/` yet, only `~/.claude/skills/`. Link
 
 ```bash
 mkdir -p ~/.claude/skills
-for d in ~/agent-skills/*/; do
-  [ -f "$d/SKILL.md" ] && ln -sfn "${d%/}" ~/.claude/skills/"$(basename "$d")"
+for d in */; do
+  [ -f "$d/SKILL.md" ] && ln -sfn "$PWD/${d%/}" ~/.claude/skills/"$(basename "$d")"
 done
 ```
 
@@ -64,16 +67,24 @@ You only need this once: new skills linked into `~/.agents/skills/` show up auto
 
 ```bash
 mkdir -p ~/.claude/agents
-for f in ~/agent-skills/agents/claude/*.md; do
-  ln -sfn "$f" ~/.claude/agents/"$(basename "$f")"
+for f in agents/claude/*.md; do
+  ln -sfn "$PWD/$f" ~/.claude/agents/"$(basename "$f")"
 done
 ```
 
 Run `claude --agent margaret-hamilton` to start a session as her. You never start engineers yourself: she creates each one with `delegate_task`, on whichever provider suits the task.
 
-Steps 1, 2 and 4 link each skill or agent on its own, so other files already in those directories are left alone. Run them again after adding a skill or agent.
+### After adding, renaming or deleting a skill
 
-To update: `git -C ~/agent-skills pull`. The symlinks pick up changes straight away.
+**Re-run steps 1, 2 and 4 from inside the repo whenever you add a skill or agent.** Links are made one skill at a time, so a new skill isn't picked up until you do. Re-running is safe: existing links are replaced with identical ones, and anything else in those directories is left alone.
+
+Re-running doesn't remove links to skills you've renamed or deleted. To clear out links that point at nothing:
+
+```bash
+find ~/.claude/skills ~/.agents/skills ~/.claude/agents -maxdepth 1 -type l ! -exec test -e {} \; -print -delete
+```
+
+To update, run `git pull` inside the repo folder. The symlinks pick up changes straight away.
 
 ## Conventions
 
