@@ -19,7 +19,7 @@ git clone <repo-url> ~/agent-skills
 
 ### 1. Link into `~/.agents/skills/`
 
-`~/.agents/skills/` is the provider-neutral skills directory. Codex and Gemini CLI both read it.
+`~/.agents/skills/` is the provider-neutral skills directory. Codex and Gemini CLI both read it, and Antigravity can after step 3.
 
 ```bash
 mkdir -p ~/.agents/skills
@@ -41,7 +41,24 @@ done
 
 Skip this step if you don't use Claude Code, or once Claude Code supports `~/.agents/skills/`.
 
-Both steps link each skill folder on its own, so other skills already in those directories are left alone. Run them again after adding a skill.
+### 3. Point Antigravity at `~/.agents/skills/` (Antigravity only)
+
+Antigravity reads personal skills from `~/.gemini/config/skills/`, not `~/.agents/skills/`. One config file fixes that, with no extra symlinks. This creates it only if it doesn't already exist:
+
+```bash
+mkdir -p ~/.gemini/config
+[ -e ~/.gemini/config/skills.json ] || cat > ~/.gemini/config/skills.json <<'JSON'
+{
+  "entries": [{ "path": "../../.agents/skills" }]
+}
+JSON
+```
+
+Antigravity doesn't expand `~`, and resolves relative paths from the config file's folder, so `../../.agents/skills` means `~/.agents/skills`. If `skills.json` already exists, add the entry to its `entries` list by hand. Run `/skills` in Antigravity to check the skills appear.
+
+You only need this once: new skills linked into `~/.agents/skills/` show up automatically.
+
+Steps 1 and 2 link each skill folder on its own, so other skills already in those directories are left alone. Run them again after adding a skill.
 
 To update: `git -C ~/agent-skills pull`. The symlinks pick up changes straight away.
 
