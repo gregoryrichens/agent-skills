@@ -1,6 +1,6 @@
 # Agent-skills blueprint
 
-Input for the architect who writes the agent-skills repo plan. It answers two questions:
+Input for Margaret Hamilton. It answers two questions:
 
 1. Which agents must exist, and what goes in each skill file, its references and its scripts?
 2. Which artifacts and processes must exist in every project, and what do they contain?
@@ -27,7 +27,7 @@ Four existing skills cover the work. One new agent is needed.
 | Agent | Status today | Role | May write |
 | --- | --- | --- | --- |
 | `wernher-von-braun` | Stub ("to complete later") | Architect. Designs, and writes the design artifacts and the build plan. | Design docs only |
-| `margaret-hamilton` | Working | Lead. Splits a build plan into PRs, writes handoffs, dispatches, tracks. | Nothing in the repo (tracker through a script) |
+| `margaret-hamilton` | Working | Lead. Splits a build plan into PRs, sends you a summary for approval, then writes handoffs, dispatches, tracks. | Nothing in the repo (tracker through a script) |
 | `scotty` | Working, but marked "example file only" | Engineer. The only agent that changes code. | Code, inside the handoff scope |
 | `code-reviewer` | Example only | Reviewer. Checks what tools cannot. | Review findings only |
 | `auditor` (new, name is yours) | Does not exist | Runs on a schedule across all projects. Triages tool findings into cleanup tasks for Margaret Hamilton and questions for you. | Findings reports and task files only |
@@ -74,8 +74,9 @@ The source doc names about eight more roles. Each is covered by the roster and a
 | Part | Content |
 | --- | --- |
 | `SKILL.md` keeps | Split into PRs, choose tier, write handoff, dispatch, track, notify, revise. |
+| `SKILL.md` adds: approval gate | After splitting and choosing tiers, and before any dispatch, send you a plan summary: each PR's id, goal, module, kind, tier and dependencies, plus open questions. Revise it until you approve. Dispatch nothing without your approval. Ask again if the plan changes in scope later. |
 | `SKILL.md` adds (a line each) | Read `ARCHITECTURE.md` and `modules.yaml` first. One module per PR where possible. Copy the relevant core types into Context. Pick the handoff `kind`. Count matches before choosing codemod or hand edits. A migration plan ends with a removal PR. Declare new packages in the handoff. Accept an auditor task file as input. |
-| `references/` | `model-selection.md` (existing): keep the tier criteria, generate the provider table from `models.yaml`. New `handoff-kinds.md`: what `feature`, `fix`, `codemod`, `migration`, `tests`, `rewrite`, `cleanup` each require. |
+| `references/` | `model-selection.md` (existing): keep the tier criteria, generate the provider table from `models.yaml`. New `plan-summary-template.md`: the summary's format. New `handoff-kinds.md`: what `feature`, `fix`, `codemod`, `migration`, `tests`, `rewrite`, `cleanup` each require. |
 | `scripts/` | `validate-handoff` (schema, files inside the module, required done checks per kind). `escalate` (one step up, stop at two failures, never down). `tracker` (the only way to change `tracker.json`; rejects status changes that are not permitted). `render-models`. `count-pattern` (ast-grep match count). |
 | Leaves `SKILL.md` once the tool exists | Handoff section order, model id lookup, the two-failure limit, the status list. |
 | Existing | `agents/claude/margaret-hamilton.md` already blocks Write and Edit. Keep it. This is why the tracker must be a script she runs. |
@@ -138,7 +139,7 @@ Body: Goal, Context, Constraints.
 
 ### 2.7 Decisions that stay with you
 
-No agent takes these: which standards and lint rules exist; which combinations of data are not permitted; where module boundaries go; whether to do a migration; whether code is unused when tools cannot see all users, and any deletion of a public API; whether a new library is worth it; which user paths are critical; whether a changed snapshot is correct; which invariants hold and what happens when one breaks; which access and secrets an agent gets; which CI checks are required; what an eval measures; every merge.
+No agent takes these: which standards and lint rules exist; which combinations of data are not permitted; where module boundaries go; whether to do a migration; whether code is unused when tools cannot see all users, and any deletion of a public API; whether a new library is worth it; which user paths are critical; whether a changed snapshot is correct; which invariants hold and what happens when one breaks; which access and secrets an agent gets; which CI checks are required; what an eval measures; the PR breakdown of each build plan, before anything is dispatched; every merge.
 
 ## 3. Artifacts and processes in every project
 
@@ -223,7 +224,7 @@ Start with the languages your projects use. Add a language pack when a project n
 
 | Process | Steps |
 | --- | --- |
-| Feature | Brief → von Braun updates the design → you approve → build plan → Margaret Hamilton's handoffs (validated) → Scotty → CI → code-reviewer → you merge → report added to metrics |
+| Feature | Brief → von Braun updates the design → you approve → build plan → Margaret Hamilton splits it into PRs → she sends you a plan summary, revised until you approve → her handoffs (validated) → Scotty → CI → code-reviewer → you merge → report added to metrics |
 | Migration | Count matches. Over 5: PR 1 adds the codemod and its tests; then one PR per module applies it; then one PR for what it could not change; last, a removal PR whose done check proves the old pattern is gone. |
 | Deprecation | Entry with a removal date. Warning before the date, CI error after it. |
 | Weekly audit | Scheduled `audit` → auditor triages → task files to Margaret Hamilton, questions to you |
