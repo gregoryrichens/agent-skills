@@ -1,0 +1,273 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["jsonschema==4.23.0"]
+# ///
+"""Keep the status of each PR in a build plan's tracker.json."""
+
+import argparse
+import fcntl
+import json
+import os
+import sys
+import tempfile
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+
+from jsonschema import Draft202012Validator
+
+SCHEMA_PATH = Path(__file__).resolve().parent.parent / "tracker.schema.json"
+
+TRANSITIONS = {
+    "planned": ("in progress", "dropped"),
+    "in progress": ("in review", "blocked", "dropped"),
+    "in review": ("in revision", "merged", "dropped"),
+    "in revision": ("in review", "blocked", "dropped"),
+    "blocked": ("in progress", "in revision", "dropped"),
+    "merged": (),
+    "dropped": (),
+}
+DEPENDENCY_READY = ("merged", "in review")
+
+
+class Rejected(Exception):
+    def __init__(self, *messages):
+        super().__init__(*messages)
+        self.messages = messages
+
+
+def now():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def check(data):
+    """Return every way `data` breaks the schema or the rules."""
+    validator = Draft202012Validator(json.loads(SCHEMA_PATH.read_text("utf-8")))
+    errors = [
+        f"{e.json_path}: {e.message}"
+        for e in sorted(validator.iter_errors(data), key=lambda e: e.json_path)
+    ]
+    if errors:
+        return errors  # the rules below assume the right shape
+
+    graph = {}
+    for pr in data["prs"]:
+        if pr["id"] in graph:
+            errors.append(f"duplicate id '{pr['id']}'")
+        graph[pr["id"]] = pr["depends_on"]
+    for pr in data["prs"]:
+        for dep in pr["depends_on"]:
+            if dep not in graph:
+                errors.append(f"'{pr['id']}' depends on unknown id '{dep}'")
+
+    # Repeatedly remove ids with no remaining dependencies; leftovers are
+    # in a cycle or depend on one.
+    remaining = {i: {d for d in deps if d in graph} for i, deps in graph.items()}
+    while ready := {i for i, deps in remaining.items() if not deps}:
+        remaining = {i: d - ready for i, d in remaining.items() if i not in ready}
+    if remaining:
+        errors.append("dependency cycle among or above: " + ", ".join(sorted(remaining)))
+
+    for pr in data["prs"]:
+        status = "planned"
+        reviewed = pr["status"] == "in review"
+        for event in pr["history"]:
+            src, dst = event["from"], event["to"]
+            if src != status:
+                errors.append(f"'{pr['id']}' history goes from '{src}' but the status was '{status}'")
+            # from == to records a failed try.
+            elif dst not in TRANSITIONS[src] and (src != dst or not TRANSITIONS[src]):
+                errors.append(f"'{pr['id']}' history has a change that isn't permitted: '{src}' -> '{dst}'")
+            status = dst
+            reviewed = reviewed or dst == "in review"
+        if status != pr["status"]:
+            errors.append(f"'{pr['id']}' has status '{pr['status']}' but its history ends at '{status}'")
+        if reviewed and pr["pr"] is None:
+            errors.append(f"'{pr['id']}' has been in review but has no PR URL")
+    return errors
+
+
+def load(path):
+    try:
+        data = json.loads(path.read_text("utf-8"))
+    except FileNotFoundError:
+        raise Rejected("file not found; run init first")
+    except (OSError, ValueError) as e:
+        raise Rejected(f"cannot read: {e}")
+    errors = check(data)
+    if errors:
+        raise Rejected(*errors)
+    return data
+
+
+def save(path, data, *, create=False):
+    errors = check(data)
+    if errors:
+        raise Rejected(*errors)
+    target = path if create else path.resolve()  # don't replace a symlink
+    fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+            f.write("\n")
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp, 0o644 if create else target.stat().st_mode & 0o777)
+        os.replace(tmp, target)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
+@contextmanager
+def locked(path):
+    """Serialise writers, so parallel calls can't lose each other's changes."""
+    fd = os.open(path.resolve().parent, os.O_RDONLY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
+
+
+def find(data, pr_id):
+    for pr in data["prs"]:
+        if pr["id"] == pr_id:
+            return pr
+    raise Rejected(f"unknown id '{pr_id}'")
+
+
+def cmd_init(args):
+    if os.path.lexists(args.file):
+        raise Rejected("already exists")
+    save(args.file, {"plan": args.plan, "created": now(), "prs": []}, create=True)
+
+
+def cmd_add(args):
+    data = load(args.file)
+    deps = args.depends_on.split(",") if args.depends_on is not None else []
+    data["prs"].append({
+        "id": args.id, "owner": args.owner, "status": "planned",
+        "depends_on": deps, "pr": None, "task": args.task,
+        "failures": 0, "history": [],
+    })
+    save(args.file, data)
+
+
+def cmd_set(args):
+    data = load(args.file)
+    pr = find(data, args.id)
+    src, dst = pr["status"], args.status
+    if dst not in TRANSITIONS[src]:
+        allowed = ", ".join(f"'{s}'" for s in TRANSITIONS[src]) or "none, it is final"
+        raise Rejected(f"'{args.id}' can't go from '{src}' to '{dst}' (permitted: {allowed})")
+    if args.pr is not None:
+        pr["pr"] = args.pr
+    if args.task is not None:
+        pr["task"] = args.task
+    if dst == "in review" and pr["pr"] is None:
+        raise Rejected(f"'{args.id}' needs a PR URL to go to 'in review'; pass --pr URL")
+    if dst == "in progress":
+        waiting = [
+            f"'{d}' is '{find(data, d)['status']}'"
+            for d in pr["depends_on"]
+            if find(data, d)["status"] not in DEPENDENCY_READY
+        ]
+        if waiting:
+            raise Rejected(
+                f"'{args.id}' can't go to 'in progress' until every dependency is "
+                f"'merged' or 'in review': {', '.join(waiting)}"
+            )
+    pr["status"] = dst
+    pr["history"].append({"at": now(), "from": src, "to": dst, "note": args.note})
+    save(args.file, data)
+
+
+def cmd_fail(args):
+    data = load(args.file)
+    pr = find(data, args.id)
+    status = pr["status"]
+    if not TRANSITIONS[status]:
+        raise Rejected(f"'{args.id}' is '{status}', which is final; can't record a failed try")
+    pr["failures"] += 1
+    pr["history"].append({"at": now(), "from": status, "to": status, "note": args.note})
+    save(args.file, data)
+    if pr["failures"] >= 2:
+        print(f"STOP: two failed tries on {args.id}; ask the human before retrying.")
+
+
+def cmd_show(args):
+    def cell(value):
+        return " ".join(str(value).split()).replace("|", "\\|")
+
+    data = load(args.file)
+    print("| PR id | owner | status | PR link | failures |")
+    print("| --- | --- | --- | --- | --- |")
+    for pr in data["prs"]:
+        row = (pr["id"], pr["owner"], pr["status"], pr["pr"] or "", pr["failures"])
+        print("| " + " | ".join(cell(v) for v in row) + " |")
+
+
+def cmd_validate(args):
+    load(args.file)
+
+
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        self.exit(2, f"{sys.argv[0]}: {' '.join(message.splitlines())}\n")
+
+
+def main():
+    parser = Parser(description=__doc__)
+    parser.add_argument("--file", type=Path, default=Path("tracker.json"), metavar="PATH")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("init")
+    p.add_argument("--plan", required=True, metavar="NAME")
+    p.set_defaults(run=cmd_init, writes=True)
+
+    p = sub.add_parser("add")
+    p.add_argument("id", metavar="ID")
+    p.add_argument("--owner", required=True, metavar="TEXT")
+    p.add_argument("--depends-on", metavar="a,b")
+    p.add_argument("--task", metavar="TASKID")
+    p.set_defaults(run=cmd_add, writes=True)
+
+    p = sub.add_parser("set")
+    p.add_argument("id", metavar="ID")
+    p.add_argument("status", metavar="STATUS", choices=list(TRANSITIONS))
+    p.add_argument("--pr", metavar="URL")
+    p.add_argument("--task", metavar="TASKID")
+    p.add_argument("--note", metavar="TEXT")
+    p.set_defaults(run=cmd_set, writes=True)
+
+    p = sub.add_parser("fail")
+    p.add_argument("id", metavar="ID")
+    p.add_argument("--note", metavar="TEXT")
+    p.set_defaults(run=cmd_fail, writes=True)
+
+    sub.add_parser("show").set_defaults(run=cmd_show, writes=False)
+    sub.add_parser("validate").set_defaults(run=cmd_validate, writes=False)
+
+    args = parser.parse_args()
+    try:
+        if args.writes:
+            with locked(args.file):
+                args.run(args)
+        else:
+            args.run(args)
+    except Rejected as e:
+        messages = e.messages
+    except OSError as e:
+        messages = (str(e),)
+    else:
+        return 0
+    for message in messages:
+        one_line = " ".join(message.splitlines())
+        print(f"{args.file}: {one_line}", file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

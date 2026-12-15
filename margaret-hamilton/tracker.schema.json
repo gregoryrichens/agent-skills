@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Build plan tracker",
+  "description": "Status of each PR in a build plan. Changed only through scripts/tracker.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["plan", "created", "prs"],
+  "properties": {
+    "plan": { "type": "string", "minLength": 1 },
+    "created": { "$ref": "#/$defs/timestamp" },
+    "prs": { "type": "array", "items": { "$ref": "#/$defs/pr" } }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*(?!\\n)$"
+    },
+    "status": {
+      "enum": ["planned", "in progress", "in review", "in revision", "blocked", "merged", "dropped"]
+    },
+    "timestamp": {
+      "description": "ISO-8601 UTC",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|\\+00:00)$"
+    },
+    "pr": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "owner", "status", "depends_on", "pr", "task", "failures", "history"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "owner": { "type": "string", "minLength": 1 },
+        "status": { "$ref": "#/$defs/status" },
+        "depends_on": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/id" }
+        },
+        "pr": {
+          "type": ["string", "null"],
+          "pattern": "^https?://[^\\s/]+(/\\S*)?$"
+        },
+        "task": { "type": ["string", "null"], "minLength": 1 },
+        "failures": { "type": "integer", "minimum": 0 },
+        "history": { "type": "array", "items": { "$ref": "#/$defs/event" } }
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at", "from", "to", "note"],
+      "properties": {
+        "at": { "$ref": "#/$defs/timestamp" },
+        "from": { "$ref": "#/$defs/status" },
+        "to": { "$ref": "#/$defs/status" },
+        "note": { "type": ["string", "null"] }
+      }
+    }
+  }
+}
