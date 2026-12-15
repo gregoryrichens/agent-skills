@@ -1,0 +1,127 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["pyyaml==6.0.2"]
+# ///
+"""Check that the commits on this branch stay inside the scope in HANDOFF.md.
+
+Run it from the worktree, with no arguments, before pushing. It fails if a changed
+file matches files.do_not_touch or is outside files.create and files.modify, or if
+HANDOFF.md is tracked.
+
+Exit codes: 0 ok, 1 check failed, 2 usage error.
+"""
+
+import importlib.machinery
+import importlib.util
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+
+def load_guard():
+    """Load scope-guard, which holds the handoff reader and the path matching."""
+    sys.dont_write_bytecode = True
+    path = str(Path(__file__).resolve().parent / "scope-guard")
+    loader = importlib.machinery.SourceFileLoader("scope_guard", path)
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    loader.exec_module(module)
+    return module
+
+
+guard = load_guard()
+
+
+class CheckFailed(Exception):
+    """The check can't pass as things are. The message says why."""
+
+
+def git(root, *args):
+    result = subprocess.run(["git", "-C", root, *args], capture_output=True)
+    if result.returncode != 0:
+        detail = os.fsdecode(result.stderr).strip()
+        raise CheckFailed(f"git {' '.join(args)} failed (exit {result.returncode}): {detail}")
+    return os.fsdecode(result.stdout)
+
+
+def resolve_base(root, base):
+    for ref in (f"refs/remotes/origin/{base}", base):
+        result = subprocess.run(
+            ["git", "-C", root, "rev-parse", "--verify", "--quiet", "--end-of-options", ref + "^{commit}"],
+            capture_output=True,
+        )
+        if result.returncode == 0:
+            return os.fsdecode(result.stdout).strip()
+    raise CheckFailed(f"base '{base}' not found: neither origin/{base} nor {base} is a commit. Fetch it and try again.")
+
+
+def nul_list(output):
+    return [item for item in output.split("\0") if item]
+
+
+def check(root):
+    """Return the list of problems. Raise if the check can't be completed."""
+    problems = []
+    tracked = git(root, "ls-files", "-z", "--", guard.HANDOFF) or git(
+        root, "ls-tree", "-z", "--name-only", "HEAD", "--", guard.HANDOFF
+    )
+    if tracked:
+        problems.append("HANDOFF.md is tracked by git. Take it out of your commits; it must never be pushed.")
+
+    data = guard.read_handoff(root)
+    allowed = guard.entries(data, "create") + guard.entries(data, "modify")
+    protected = guard.entries(data, "do_not_touch")
+    base = data.get("base", "main")  # the schema's default
+    if not isinstance(base, str) or not base.strip():
+        raise CheckFailed("HANDOFF.md: base must be a non-blank string")
+
+    merge_base = git(root, "merge-base", resolve_base(root, base), "HEAD").strip()
+    # --no-renames: a file moved out of a protected path must show up under its old name.
+    changed = nul_list(git(root, "diff", "--name-only", "-z", "--no-renames", "--no-relative", f"{merge_base}..HEAD"))
+
+    for path in changed:
+        if path == guard.HANDOFF:
+            continue  # reported above if it is still tracked
+        entry = next((e for e in protected if guard.matches(e, path)), None)
+        if entry is not None:
+            problems.append(f"{path}: matches the do_not_touch entry '{entry}'")
+        elif not any(guard.matches(e, path) for e in allowed):
+            problems.append(f"{path}: outside files.create and files.modify")
+    return problems
+
+
+def warn_if_uncommitted(root):
+    output = git(root, "status", "--porcelain", "--", ".", f":(exclude,top){guard.HANDOFF}").rstrip("\n")
+    if output:
+        print("warning: uncommitted changes, which this check doesn't cover:", file=sys.stderr)
+        for line in output.split("\n"):
+            print(f"  {line}", file=sys.stderr)
+
+
+def main():
+    if len(sys.argv) > 1:
+        print("usage: check-scope (no arguments; run it from the worktree)", file=sys.stderr)
+        return 2
+    try:
+        root = guard.worktree_root(os.getcwd())
+    except guard.HandoffError:
+        print("check-scope: not inside a git worktree", file=sys.stderr)
+        return 2
+    if not os.path.lexists(os.path.join(root, guard.HANDOFF)):
+        print(f"check-scope: no HANDOFF.md in {root}", file=sys.stderr)
+        return 2
+
+    try:
+        problems = check(root)
+        warn_if_uncommitted(root)
+    except (CheckFailed, guard.HandoffError) as e:
+        print(f"check-scope: {e}", file=sys.stderr)
+        return 1
+    for problem in problems:
+        print(f"check-scope: {problem}", file=sys.stderr)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

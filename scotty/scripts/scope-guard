@@ -1,0 +1,236 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["pyyaml==6.0.2"]
+# ///
+"""PreToolUse hook for the file-editing tools: keep edits out of the handoff's do_not_touch.
+
+Reads the hook's JSON on stdin. Exits 0 to allow the call and 2 to block it, with the
+reason on stderr. It fails closed: a hook that exits with any other status does not
+block, so every error must end in 2. If uv is missing this script never starts; the
+hook command in scotty/SKILL.md covers that.
+
+check-scope loads this file to read HANDOFF.md and match paths the same way.
+"""
+
+import functools
+import json
+import os
+import re
+import subprocess
+import sys
+
+import yaml
+
+HANDOFF = "HANDOFF.md"
+NO_HANDOFF = "Save your handoff as HANDOFF.md before editing anything."
+
+
+class HandoffError(Exception):
+    """Something that stops the check from running. The message says what."""
+
+
+class UniqueKeyLoader(yaml.SafeLoader):
+    """SafeLoader that rejects duplicate keys instead of keeping the last one."""
+
+    def construct_mapping(self, node, deep=False):
+        seen = set()
+        for key_node, _ in node.value:
+            if not isinstance(key_node, yaml.ScalarNode) or key_node.tag == "tag:yaml.org,2002:merge":
+                continue
+            key = (key_node.tag, key_node.value)
+            if key in seen:
+                raise yaml.constructor.ConstructorError(
+                    None, None, f"duplicate key {key_node.value!r}", key_node.start_mark
+                )
+            seen.add(key)
+        return super().construct_mapping(node, deep=deep)
+
+
+def read_handoff(root):
+    """Return the frontmatter of <root>/HANDOFF.md as a dict. Raise HandoffError if it can't."""
+    path = os.path.join(root, HANDOFF)
+    try:
+        with open(path, "rb") as file:
+            text = file.read().decode("utf-8").replace("\r\n", "\n")
+    except (OSError, UnicodeDecodeError) as e:
+        raise HandoffError(f"can't read {path}: {e}") from e
+    # As in validate-handoff: the frontmatter is between the first two `---` lines,
+    # and any text before the first is ignored.
+    lines = text.split("\n")
+    fences = [i for i, line in enumerate(lines) if line.rstrip() == "---"]
+    if len(fences) < 2:
+        raise HandoffError(f"can't parse {path}: no frontmatter between two --- lines")
+    try:
+        data = yaml.load("\n".join(lines[fences[0] + 1 : fences[1]]), Loader=UniqueKeyLoader)
+    except (yaml.YAMLError, ValueError, RecursionError) as e:
+        raise HandoffError(f"can't parse {path}: {' '.join(str(e).split())}") from e
+    if not isinstance(data, dict):
+        raise HandoffError(f"can't parse {path}: frontmatter is not a YAML mapping")
+    return data
+
+
+# Path semantics are validate-handoff's (margaret-hamilton/scripts/validate-handoff).
+# segments, path_problem and pattern_for are copied from it. matches is its
+# patterns_intersect with one side fixed to a real path, so `*` and `?` in a file's
+# own name stay literal. tests/test_scope_guard.py checks that the two agree.
+
+
+def segments(path):
+    return [part for part in path.split("/") if part not in ("", ".")]
+
+
+def path_problem(path):
+    if path.startswith(("/", "~", "\\")) or re.match(r"[A-Za-z]:[/\\]", path):
+        return "path must be relative to the repo root"
+    parts = re.split(r"[/\\]", path)
+    if ".." in parts:
+        return "path must not contain '..'"
+    if not segments(path):
+        return "path must name a file or directory inside the repo, not the repo root"
+    return None
+
+
+def pattern_for(path):
+    """A path as glob segments. A plain name may be a directory, so it also covers its contents."""
+    parts = segments(path)
+    if path.endswith("/") or not re.search(r"[*?]", parts[-1]):
+        parts.append("**")
+    return tuple(parts)
+
+
+@functools.lru_cache(maxsize=None)
+def name_matches(pattern, name):
+    """Does the file name match the pattern? `*` and `?` are the only wildcards."""
+    if not pattern:
+        return not name
+    if pattern[0] == "*":
+        return name_matches(pattern[1:], name) or (bool(name) and name_matches(pattern, name[1:]))
+    return bool(name) and pattern[0] in ("?", name[0]) and name_matches(pattern[1:], name[1:])
+
+
+@functools.lru_cache(maxsize=None)
+def parts_match(pattern, parts):
+    """Do the path segments match the pattern segments? `**` matches any number of segments."""
+    if not pattern:
+        return not parts
+    if pattern[0] == "**":
+        return parts_match(pattern[1:], parts) or (bool(parts) and parts_match(pattern, parts[1:]))
+    return bool(parts) and name_matches(pattern[0], parts[0]) and parts_match(pattern[1:], parts[1:])
+
+
+def matches(entry, path):
+    """Does a files.* entry cover this path, given relative to the repo root?"""
+    return parts_match(pattern_for(entry), tuple(segments(path)))
+
+
+def entries(data, key):
+    """The paths listed in files.<key>. Raise HandoffError rather than skip one it can't use."""
+    files = data.get("files", {})
+    if not isinstance(files, dict):
+        raise HandoffError(f"{HANDOFF}: files must be a mapping")
+    value = files.get(key, [])
+    if not isinstance(value, list):
+        raise HandoffError(f"{HANDOFF}: files.{key} must be a list")
+    for index, path in enumerate(value):
+        if not isinstance(path, str) or not path.strip():
+            raise HandoffError(f"{HANDOFF}: files.{key}[{index}] must be a non-blank string")
+        problem = path_problem(path)
+        if problem:
+            raise HandoffError(f"{HANDOFF}: files.{key}[{index}]: {problem}; got {path!r}")
+    return value
+
+
+def worktree_root(cwd):
+    try:
+        result = subprocess.run(
+            ["git", "-C", cwd, "rev-parse", "--show-toplevel"], capture_output=True, timeout=10
+        )
+    except (OSError, subprocess.SubprocessError) as e:
+        raise HandoffError(f"can't run git to find the worktree root: {e}") from e
+    root = os.fsdecode(result.stdout).rstrip("\n")
+    if result.returncode != 0 or not root:
+        raise HandoffError(f"{cwd} is not inside a git worktree, so there is no HANDOFF.md to check against")
+    return os.path.realpath(root)
+
+
+def locations(cwd, target):
+    """Every absolute path the edit might land on.
+
+    A tool may collapse `..` before or after following symlinks, and may replace a
+    symlink or write through it, so all of those readings are checked.
+    """
+    spellings = {target, os.path.expanduser(target)}
+    found = set()
+    for spelling in spellings:
+        joined = os.path.join(cwd, spelling)
+        for path in (joined, os.path.normpath(joined)):
+            found.add(os.path.realpath(path))
+            parent, name = os.path.split(path)
+            if name not in ("", ".", ".."):
+                found.add(os.path.join(os.path.realpath(parent), name))
+    return found
+
+
+def relative_to(root, path):
+    """path relative to root, or None if it isn't strictly inside."""
+    prefix = root.rstrip(os.sep) + os.sep
+    return path[len(prefix) :] if path.startswith(prefix) else None
+
+
+def check(raw):
+    """Return None to allow the call, or the reason to block it."""
+    try:
+        event = json.loads(raw)
+    except (ValueError, RecursionError):
+        return "Edit blocked: the hook input on stdin is not a single JSON document."
+    tool_input = event.get("tool_input") if isinstance(event, dict) else None
+    if not isinstance(tool_input, dict):
+        return "Edit blocked: the hook input has no tool_input."
+    target = tool_input.get("file_path")
+    if target is None:
+        target = tool_input.get("notebook_path")
+    if not isinstance(target, str) or not target:
+        return "Edit blocked: the hook input has no tool_input.file_path or tool_input.notebook_path."
+    cwd = event.get("cwd")
+    if not isinstance(cwd, str) or not os.path.isabs(cwd):
+        return "Edit blocked: the hook input has no absolute cwd."
+
+    root = worktree_root(cwd)
+    handoff = os.path.join(root, HANDOFF)
+    paths = locations(cwd, target)
+    # Every reading must be HANDOFF.md itself: a symlink by that name is not exempt.
+    if paths == {handoff}:
+        return None
+    if not os.path.lexists(handoff):
+        return NO_HANDOFF
+
+    protected = entries(read_handoff(root), "do_not_touch")
+    for path in sorted(paths):
+        inside = relative_to(root, path)
+        if inside is None:
+            continue
+        for entry in protected:
+            if matches(entry, inside):
+                return (
+                    f"Edit blocked: {inside} matches the do_not_touch entry '{entry}' in HANDOFF.md. "
+                    "If you can't finish without changing it, stop and report that."
+                )
+    return None
+
+
+def main():
+    try:
+        reason = check(sys.stdin.buffer.read())
+    except HandoffError as e:
+        reason = f"Edit blocked: {e}"
+    except BaseException as e:
+        reason = f"Edit blocked: scope-guard failed: {type(e).__name__}: {e}"
+    if reason is None:
+        return 0
+    print(reason, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
