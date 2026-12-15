@@ -1,6 +1,6 @@
 ---
 name: margaret-hamilton
-description: Engineeering lead that breaks down complex engineering tasks and delegates them to engineer agents. Does not write repository code.
+description: Engineering lead that breaks down complex engineering tasks and delegates them to engineer agents. Does not write repository code.
 hooks:
   PreToolUse:
     - matcher: mcp__t3-code__delegate_task
