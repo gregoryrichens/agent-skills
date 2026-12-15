@@ -11,12 +11,12 @@ Source: `scratchpad/Michelin Kitchen Learnings.md` and the current repo. Where a
 
 Every later section applies these six rules.
 
-1. **A tool enforces what a tool can check.** If a script, lint rule, hook or CI check gives the same answer every time, the rule lives there and its sentence is deleted from the skill. Delete the sentence in the same PR that adds the tool, never before.
+1. **Enforce where the agent can't skip it.** Only GitHub (ruleset, required CI checks), the agent's harness (tool limits, pre-tool hooks) and T3 enforce. Scripts and git hooks only make a rule easier to follow. Keep an instruction in `SKILL.md` until GitHub, the harness or T3 stops the agent breaking it. Then delete it.
 2. **Skills hold judgment only.** Each judgment instruction that stays in a skill needs an eval that shows it changes the result.
 3. **One write path.** Every code change goes handoff → Scotty → done checks → review → human merge. No other agent opens a code PR, including for cleanup and audits.
-4. **Reference, never copy.** Projects extend shared configs at a fixed version. Skills point at shared contracts. A paragraph that appears in two places has no owner.
+4. **Reference, never copy.** Projects extend shared configs at a fixed version. A paragraph that appears in two places has no owner.
 5. **Formats shared by two agents are schemas.** The handoff, the report and the review findings each have one schema and one validator.
-6. **A new agent needs a reason a handoff cannot supply.** The reason is a different authority (what it may write), a different trigger (schedule, not a task), or a need for independence. A different topic is not a reason: that is a handoff `kind`.
+6. **A new agent needs a reason a handoff cannot supply.** The reason is a different authority (what it may write), a different trigger (you start it, not a handoff), or a need for independence. A different topic is not a reason: that is a handoff `kind`.
 
 ## 2. Agents
 
@@ -30,7 +30,7 @@ Four existing skills cover the work. One new agent is needed.
 | `margaret-hamilton` | Working | Lead. Splits a build plan into PRs, sends you a summary for approval, then writes handoffs, dispatches, tracks. | Nothing in the repo (tracker through a script) |
 | `scotty` | Working, but marked "example file only" | Engineer. The only agent that changes code. | Code, inside the handoff scope |
 | `code-reviewer` | Example only | Reviewer. Checks what tools cannot. | Review findings only |
-| `auditor` (new, name is yours) | Does not exist | Runs on a schedule across all projects. Triages tool findings into cleanup tasks for Margaret Hamilton and questions for you. | Findings reports and task files only |
+| `christian-wolff` (new) | Does not exist | You start it by hand; it reads all projects. Triages tool findings into cleanup tasks for Margaret Hamilton and questions for you. | Findings reports and task files only |
 | You | | Decide everything in section 2.7, and merge. | |
 
 `chief-of-staff` is not an engineering agent and is out of scope.
@@ -45,18 +45,18 @@ The source doc names about eight more roles. Each is covered by the roster and a
 | `sdet` agent | Scotty with `kind: tests`, in a fresh worktree, with a handoff written from the spec | Independence comes from the context, not the persona. Make it a skill only if evals show Scotty's tests are weaker. |
 | Haiku agent that turns a failing seed or surviving mutant into a test | Scotty at Haiku tier | Fully specified task; `model-selection.md` already routes it |
 | Proof or specification specialist | Scotty at Opus tier with `kind: proof`; von Braun writes TLA+ rules | Tier choice, not a new role |
-| Security scan agent, flag cleanup agent, rule-proposal agent | Modes of `auditor` | Same trigger, same read-only authority |
-| On-call agent, release manager | Defer until a project runs in production | No current need; later also `auditor` modes |
+| Security scan agent, flag cleanup agent, rule-proposal agent | Modes of `christian-wolff` | Same trigger, same read-only authority |
+| On-call agent, release manager | Defer until a project runs in production | No current need; later also `christian-wolff` modes |
 
 ### 2.3 Where each kind of content goes
 
 | Question about a piece of content | Put it in |
 | --- | --- |
-| Would a tool give the same answer every time? | `scripts/`, a hook or CI. Delete the sentence. |
+| Would a tool give the same answer every time? | Write it as a script in `scripts/`. Keep the instruction in `SKILL.md` until GitHub, the harness or T3 stops the agent breaking it. |
 | Does the agent need it on every run? | `SKILL.md`: role, inputs, outputs, workflow steps, the judgment calls. Enforce a word limit. |
 | Does the agent need it at one step, or for one handoff kind? | `references/`, named at that step |
-| Do two skills use it? | `contracts/` at the repo top level |
-| Must it be enforced, not requested? | `agents/claude/<name>.md` tool limits, git hooks, the GitHub ruleset |
+| Do two skills use it? | The folder of the skill that writes it |
+| Must it be enforced, not requested? | The GitHub ruleset and required CI checks; tool limits and pre-tool hooks in `agents/claude/<name>.md` |
 
 ### 2.4 Each agent in detail
 
@@ -75,11 +75,12 @@ The source doc names about eight more roles. Each is covered by the roster and a
 | --- | --- |
 | `SKILL.md` keeps | Split into PRs, choose tier, write handoff, dispatch, track, notify, revise. |
 | `SKILL.md` adds: approval gate | After splitting and choosing tiers, and before any dispatch, send you a plan summary: each PR's id, goal, module, kind, tier and dependencies, plus open questions. Revise it until you approve. Dispatch nothing without your approval. Ask again if the plan changes in scope later. |
-| `SKILL.md` adds (a line each) | Read `ARCHITECTURE.md` and `modules.yaml` first. One module per PR where possible. Copy the relevant core types into Context. Pick the handoff `kind`. Count matches before choosing codemod or hand edits. A migration plan ends with a removal PR. Declare new packages in the handoff. Accept an auditor task file as input. |
+| `SKILL.md` adds (a line each) | Read `ARCHITECTURE.md` and `modules.yaml` first. One module per PR where possible. Copy the relevant core types into Context. Pick the handoff `kind`. Count matches before choosing codemod or hand edits. A migration plan ends with a removal PR. Declare new packages in the handoff. Accept a christian-wolff task file as input. |
 | `references/` | `model-selection.md` (existing): keep the tier criteria, generate the provider table from `models.yaml`. New `plan-summary-template.md`: the summary's format. New `handoff-kinds.md`: what `feature`, `fix`, `codemod`, `migration`, `tests`, `rewrite`, `cleanup` each require. |
 | `scripts/` | `validate-handoff` (schema, files inside the module, required done checks per kind). `escalate` (one step up, stop at two failures, never down). `tracker` (the only way to change `tracker.json`; rejects status changes that are not permitted). `render-models`. `count-pattern` (ast-grep match count). |
 | Leaves `SKILL.md` once the tool exists | Handoff section order, model id lookup, the two-failure limit, the status list. |
 | Existing | `agents/claude/margaret-hamilton.md` already blocks Write and Edit. Keep it. This is why the tracker must be a script she runs. |
+| Harness hook | In `agents/claude/margaret-hamilton.md`: a `PreToolUse` hook on `delegate_task` runs `validate-handoff` and blocks a failing handoff. |
 
 #### scotty (keep; remove the "example file only" mark)
 
@@ -88,8 +89,9 @@ The source doc names about eight more roles. Each is covered by the roster and a
 | `SKILL.md` keeps | Save the handoff, get the branch, read the review, work in scope, reread, run done checks, push, report. |
 | `SKILL.md` adds (a line each) | Fast checks while working, full checks before push. Run the autofix before fixing by hand. Dead code or refactors outside scope go in the report, not the diff. No package that the handoff does not declare. |
 | `references/` | One short file per kind that needs a method, read only for that kind: `codemod.md` (ast-grep rule plus rule test), `tests.md` (write from the spec, not the code), `rewrite.md` (differential check before removal). |
-| `scripts/` | `install-hooks` (pre-commit and pre-push in the worktree). `run-done-checks` (reads the handoff, runs each check, writes the report in the report schema). |
-| Leaves `SKILL.md` once the tool exists | `git add .`, committing the handoff, "do not touch" files (pre-commit hook); pushing with failed checks (pre-push hook); force-push (ruleset). |
+| `scripts/` | `install-hooks` (pre-commit and pre-push in the worktree; a convenience, not enforcement). `run-done-checks` (reads the handoff, runs each check, writes the report in the report schema). |
+| Leaves `SKILL.md` once enforced | Committing the handoff (CI check); editing "do not touch" files (`PreToolUse` hook on file edits); force-push (ruleset). The `git add` rule and pushing with failed checks stay: git hooks can be skipped. |
+| Harness hook | In `scotty/SKILL.md` frontmatter, because T3 starts him from the skill, not a wrapper: a `PreToolUse` hook on file edits blocks `do_not_touch` paths. Bash can still write files, so it narrows the gap without closing it. |
 
 #### code-reviewer (rewrite the example with a narrow scope)
 
@@ -100,21 +102,22 @@ The source doc names about eight more roles. Each is covered by the roster and a
 | `scripts/` | `review-context` (collects diff, CI status and handoff). `validate-review` (schema). |
 | New wrapper | `agents/claude/code-reviewer.md`, read-only. |
 
-#### auditor (new)
+#### christian-wolff (new)
 
 | Part | Content |
 | --- | --- |
 | `SKILL.md` | Input: the output of the `audit` script for each project. Outputs: one findings report per project; a task file per cleanup, for Margaret Hamilton; a list of uncertain items for you. Workflow: run the script; if nothing refers to an item, write a cleanup task; if a tool cannot see all users (runtime lookup, public API), ask you; never fix anything. |
 | `references/` | `triage.md` (certain or uncertain). `rule-proposal.md` (template for a draft lint rule from repeated review comments). `skill-audit.md` (mark each skill line "tool" or "judgment"). |
 | `scripts/` | `audit`: conformance to standards, dead code against the baseline, deprecations past their date, stale feature flags, ruleset present, known security problems, licenses, merged branches. `cluster-review-comments`. |
-| New wrapper | `agents/claude/auditor.md`, read-only. |
+| New wrapper | `agents/claude/christian-wolff.md`, read-only. |
 
 ### 2.5 Shared parts of the repo, owned by no single skill
 
 | Path | Content |
 | --- | --- |
-| `contracts/` | `handoff.schema.json`, `report.schema.json`, `review.schema.json`, `tracker.schema.json`, `models.yaml` |
+| Schemas, in the owner's folder | `margaret-hamilton/`: `handoff.schema.json`, `tracker.schema.json`, `models.yaml`. `scotty/`: `report.schema.json`. `code-reviewer/`: `review.schema.json`. |
 | `scripts/` (top level) | `check-skills`, `install.sh` (replaces the README shell loops; checks that required tools exist) |
+| `agents/HOOKS.md` | Each hook, what it enforces, and how to port it. Hooks are built for Claude Code first. Codex CLI and Antigravity have `PreToolUse` and Gemini CLI has `BeforeTool`; all can block a call, so each hook's script is reused and only the config differs. T3 runs the real CLIs, so each CLI's own hooks apply. |
 | `evals/` | `tasks/<name>/` (fixture repo, handoff, scoring script), `run.py`, `coverage.yaml` (skill section → eval task), `results/` |
 | `tests/` | Tests for every script; sample handoffs; an end-to-end run on a sample app |
 | `.github/workflows/check.yml` | `check-skills`, the validators on the samples, shellcheck, prose lint, tests |
@@ -130,10 +133,10 @@ The handoff is the main interface, so fix its format first. Recommended: one `HA
 | `id`, `kind` | PR id; `feature`, `fix`, `codemod`, `migration`, `tests`, `rewrite` or `cleanup` |
 | `tier`, `model`, `effort`, `why` | Today's `Tier:` line |
 | `module`, `cross_module_reason` | From `modules.yaml`; the reason is required if files are outside the module |
-| `files.create`, `files.modify`, `files.do_not_touch` | Scope; the pre-commit hook reads `do_not_touch` |
+| `files.create`, `files.modify`, `files.do_not_touch` | Scope; Scotty's `PreToolUse` hook reads `do_not_touch` |
 | `branch`, `base` | As today |
 | `new_dependencies`, `may_update_snapshots`, `risk` | Default empty, `false`, `normal` |
-| `done_checks.fast`, `done_checks.full` | Exact commands; the pre-push hook runs `full` |
+| `done_checks.fast`, `done_checks.full` | Exact commands; `run-done-checks` runs them |
 
 Body: Goal, Context, Constraints.
 
@@ -227,10 +230,10 @@ Start with the languages your projects use. Add a language pack when a project n
 | Feature | Brief → von Braun updates the design → you approve → build plan → Margaret Hamilton splits it into PRs → she sends you a plan summary, revised until you approve → her handoffs (validated) → Scotty → CI → code-reviewer → you merge → report added to metrics |
 | Migration | Count matches. Over 5: PR 1 adds the codemod and its tests; then one PR per module applies it; then one PR for what it could not change; last, a removal PR whose done check proves the old pattern is gone. |
 | Deprecation | Entry with a removal date. Warning before the date, CI error after it. |
-| Weekly audit | Scheduled `audit` → auditor triages → task files to Margaret Hamilton, questions to you |
-| Standards release | New version → Renovate opens a PR in each project → failures become auditor findings |
+| Weekly audit | You start christian-wolff → it runs `audit` and triages → task files to Margaret Hamilton, questions to you |
+| Standards release | New version → Renovate opens a PR in each project → failures become christian-wolff findings |
 | Skill change | A PR that changes a `SKILL.md` runs the evals. A PR that changes `model-selection.md` links eval results. |
-| Rule to tool | Monthly: the auditor marks skill lines "tool" or "judgment" and lists instructions that evals show make no difference. You choose what to move or delete. |
+| Rule to tool | Monthly: christian-wolff marks skill lines "tool" or "judgment" and lists instructions that evals show make no difference. You choose what to move or delete. |
 | Ratchets | Dead-code baseline, suppression count and snapshot changes can only move in the safe direction without your approval. |
 
 ## 4. Build order
@@ -241,7 +244,7 @@ Each phase works without the next.
 2. **Architect.** Complete von Braun, with the architecture template, `modules.yaml` schema and build-plan template. Margaret Hamilton reads them.
 3. **Standards repo and template.** Base configs, reusable workflow, ruleset, hooks, standard commands. Then remove the matching sentences from Scotty and Margaret Hamilton.
 4. **Reports and evals.** Report schema, `run-done-checks`, metrics file, `evals/`. Rewrite code-reviewer against evals.
-5. **Auditor.** `audit` script, the skill, the schedule. Deprecations, dead-code baselines, codemods.
+5. **christian-wolff.** `audit` script and the skill. Deprecations, dead-code baselines, codemods.
 6. **Optional rigor.** Section 3.5, one trigger at a time, as a project needs it.
 
 ## 5. Gaps in the current repo
@@ -259,8 +262,8 @@ Each phase works without the next.
 
 ## 6. Open decisions for you
 
-1. **Standards location.** Separate repo (recommended) or `standards/` in agent-skills.
-2. **How skills reach shared files.** Skills are linked one folder at a time, so a skill cannot rely on `../contracts/`. Recommended: `install.sh` puts the top-level scripts on `PATH`, and skills call them by name.
-3. **Dispatch as a script.** Only possible if T3 offers `delegate_task` outside the agent's own tools. If not, Margaret Hamilton keeps the dispatch step and runs `validate-handoff` before each call.
-4. **Where run records and metrics live.** Recommended: outside the project repos, in one kitchen-level store, so that metrics cover all projects.
-5. **The auditor's name and schedule trigger.**
+1. **Standards location.** Decided: a separate repo, created when the first project needs shared configs.
+2. **How skills reach shared files.** Decided: each shared file lives in the folder of the skill that owns it. Solve a file two skills truly need when it appears.
+3. **Dispatch as a script.** Decided: no script. A Claude `PreToolUse` hook on `delegate_task` runs `validate-handoff`.
+4. **Where run records and metrics live.** Decided: a separate store with a lightweight dashboard, in its own repo or tool. Not part of this plan.
+5. **The auditor.** Decided: named christian-wolff. You start the weekly audit by hand; no scheduled run.

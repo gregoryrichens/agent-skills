@@ -9,16 +9,20 @@ Personal agent skills, kept in one repo and symlinked into the shared `~/.agents
 | [chief-of-staff](chief-of-staff/SKILL.md) | Prioritisation, decisions and weekly reviews |
 | [code-reviewer](code-reviewer/SKILL.md) | Structured review of a diff or PR |
 
-## Setup on a new device
+## Setup
 
-Clone the repo anywhere you like, then move into it:
+Set up inside the sandbox your agents run in (recommended), or on your computer (not recommended: agents there can read everything your user account can, including credentials).
+
+**In a sandbox:** open a shell inside the sandbox, clone the repo into the sandbox's home folder, and run the steps below there. If the sandbox tool copies skills into the agent's skills folder, turn that off when you create the sandbox, or step 2 fails on a read-only folder (Docker Sandboxes: `sbx create --skills off`, which stops the copying; your skills still load through the steps below). To update, run `git pull` in that clone, so only merged changes reach your agents.
+
+**On your computer:** clone the repo anywhere and run the steps below.
 
 ```bash
 git clone <repo-url> agent-skills
 cd agent-skills
 ```
 
-Run steps 1, 2 and 4 from inside this folder. Each link records the folder's full path through `$PWD`, so it keeps working after you leave the folder. If you move the repo later, run the steps again.
+Run steps 1, 2, 4 and 5 from inside this folder. Each link records the folder's full path through `$PWD`, so it keeps working after you leave the folder. If you move the repo later, run the steps again.
 
 ### 1. Link into `~/.agents/skills/`
 
@@ -73,6 +77,16 @@ done
 ```
 
 Run `claude --agent margaret-hamilton` to start a session as her. You never start engineers yourself: she creates each one with `delegate_task`, on whichever provider suits the task.
+
+### 5. Replace Docker's sandbox guide (Docker Sandboxes only)
+
+`sbx create` writes Docker's stock guide into `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and `~/AGENTS.md`, so every agent reads it on every run. It assumes Docker's default setup, which conflicts with this one: it tells agents to have you store your personal GitHub token (`sbx secret set github -t "$(gh auth token)"`), and that pushing from the sandbox is pre-authorized. See [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/).
+
+After every `sbx create`, replace it with `sandbox/guide.md`, which keeps only what is true for this setup:
+
+```bash
+sandbox/apply-guide.sh
+```
 
 ### After adding, renaming or deleting a skill
 
