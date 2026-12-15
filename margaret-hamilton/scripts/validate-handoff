@@ -1,0 +1,355 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["pyyaml==6.0.2", "jsonschema==4.23.0"]
+# ///
+"""Check handoffs against margaret-hamilton/handoff.schema.json.
+
+A handoff is YAML frontmatter between two `---` lines, then a Markdown body.
+Any text before the opening `---` line is ignored.
+
+Exit codes: 0 ok, 1 check failed, 2 usage error.
+"""
+
+import argparse
+import functools
+import json
+import re
+import sys
+from pathlib import Path
+
+import yaml
+from jsonschema import Draft202012Validator
+
+SCHEMA_PATH = Path(__file__).resolve().parent.parent / "handoff.schema.json"
+HEADINGS = ["## Goal", "## Context", "## Constraints"]
+TYPE_NAMES = {"object": "a mapping", "array": "a list", "string": "a string", "boolean": "true or false"}
+
+
+class UniqueKeyLoader(yaml.SafeLoader):
+    """SafeLoader that rejects duplicate keys instead of keeping the last one."""
+
+    def construct_mapping(self, node, deep=False):
+        seen = set()
+        for key_node, _ in node.value:
+            if not isinstance(key_node, yaml.ScalarNode) or key_node.tag == "tag:yaml.org,2002:merge":
+                continue
+            key = (key_node.tag, key_node.value)
+            if key in seen:
+                raise yaml.constructor.ConstructorError(
+                    None, None, f"duplicate key {key_node.value!r}", key_node.start_mark
+                )
+            seen.add(key)
+        return super().construct_mapping(node, deep=deep)
+
+
+def load_yaml(text, first_line=1):
+    """Return (data, None), or (None, a one-line description of the problem)."""
+    try:
+        return yaml.load(text, Loader=UniqueKeyLoader), None
+    except yaml.MarkedYAMLError as e:
+        problem = " ".join((e.problem or e.context or "could not parse").split())
+        mark = e.problem_mark or e.context_mark
+        return None, f"{problem} (line {mark.line + first_line})" if mark else problem
+    except (yaml.YAMLError, ValueError, RecursionError) as e:
+        return None, " ".join(str(e).split()) or type(e).__name__
+
+
+def split_document(text):
+    """Return (frontmatter, body, first frontmatter line number, structural error)."""
+    lines = text.split("\n")
+    fences = [i for i, line in enumerate(lines) if line.rstrip() == "---"]
+    if not fences:
+        return None, text, 0, "no frontmatter: expected a line containing only ---"
+    start = fences[0] + 1
+    if len(fences) < 2:
+        return None, "\n".join(lines[start:]), 0, "unterminated frontmatter: expected a closing --- line"
+    end = fences[1]
+    return "\n".join(lines[start:end]), "\n".join(lines[end + 1 :]), start + 1, None
+
+
+def show(value):
+    try:
+        text = json.dumps(value, ensure_ascii=False, default=str, skipkeys=True)
+    except ValueError:  # a YAML anchor that refers to itself
+        text = " ".join(repr(value).split())
+    return text if len(text) <= 80 else text[:77] + "..."
+
+
+def field_name(path):
+    name = ""
+    for part in path:
+        name += f"[{part}]" if isinstance(part, int) else f".{part}" if name else str(part)
+    return name
+
+
+def check_schema(data):
+    if not isinstance(data, dict):
+        return ["frontmatter must be a YAML mapping"]
+    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    errors = []
+    for error in Draft202012Validator(schema).iter_errors(data):
+        path = list(error.absolute_path)
+        name = field_name(path)
+        rule, value = error.validator, error.instance
+        if rule == "required":
+            # jsonschema yields one error per missing key; the dedupe below drops repeats.
+            for key in error.validator_value:
+                if key not in value:
+                    errors.append(f"missing required field '{field_name(path + [key])}'")
+        elif rule == "additionalProperties":
+            for key in value:
+                if key not in error.schema.get("properties", {}):
+                    errors.append(f"unknown field '{field_name(path + [str(key)])}'")
+        elif rule == "type":
+            expected = TYPE_NAMES.get(error.validator_value, error.validator_value)
+            errors.append(f"{name}: must be {expected}; got {show(value)}")
+        elif rule == "enum":
+            message = f"{name}: must be one of {', '.join(error.validator_value)}; got {show(value)}"
+            if path == ["effort"] and value == "max":
+                message += " (max is used only when the human asks)"
+            errors.append(message)
+        elif rule == "pattern":
+            errors.append(f"{name}: {error.schema['description']}; got {show(value)}")
+        elif rule == "minItems":
+            errors.append(f"{name}: must not be empty")
+        else:
+            errors.append(f"{name}: {' '.join(error.message.split())}")
+    return list(dict.fromkeys(errors))
+
+
+def headings_in(body):
+    """Yield (line index, heading) for level 1 and 2 headings outside fenced code."""
+    fence = None
+    for index, line in enumerate(body.split("\n")):
+        marker = re.match(r" {0,3}(`{3,}|~{3,})(.*)", line)
+        if fence:
+            if marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence) and not marker[2].strip():
+                fence = None
+        elif marker and not (marker[1][0] == "`" and "`" in marker[2]):
+            fence = marker[1]
+        elif re.match(r"#{1,2}(\s|$)", line):
+            yield index, " ".join(line.split())
+
+
+def check_body(body):
+    errors = []
+    found = list(headings_in(body))
+    names = [heading for _, heading in found]
+    for heading in HEADINGS:
+        count = names.count(heading)
+        if count == 0:
+            errors.append(f"missing heading '{heading}'")
+        elif count > 1:
+            errors.append(f"duplicate heading '{heading}'")
+    present = [h for h in dict.fromkeys(names) if h in HEADINGS]
+    expected = [h for h in HEADINGS if h in present]
+    if present != expected:
+        errors.append(f"headings out of order: expected {', '.join(expected)}; got {', '.join(present)}")
+    if "## Goal" in names:
+        position = names.index("## Goal")
+        lines = body.split("\n")
+        end = found[position + 1][0] if position + 1 < len(found) else len(lines)
+        if not "".join(lines[found[position][0] + 1 : end]).strip():
+            errors.append("'## Goal' is empty")
+    return errors
+
+
+def segments(path):
+    return [part for part in path.split("/") if part not in ("", ".")]
+
+
+def path_problem(path):
+    if path.startswith(("/", "~", "\\")) or re.match(r"[A-Za-z]:[/\\]", path):
+        return "path must be relative to the repo root"
+    parts = re.split(r"[/\\]", path)
+    if ".." in parts:
+        return "path must not contain '..'"
+    if not segments(path):
+        return "path must name a file or directory inside the repo, not the repo root"
+    return None
+
+
+def pattern_for(path):
+    """A path as glob segments. A plain name may be a directory, so it also covers its contents."""
+    parts = segments(path)
+    if path.endswith("/") or not re.search(r"[*?]", parts[-1]):
+        parts.append("**")
+    return tuple(parts)
+
+
+@functools.lru_cache(maxsize=None)
+def names_intersect(a, b):
+    """Can one file name match both a and b? `*` and `?` are the only wildcards."""
+    if not a or not b:
+        return not a.strip("*") and not b.strip("*")
+    if a[0] == "*":
+        return names_intersect(a[1:], b) or names_intersect(a, b[1:])
+    if b[0] == "*":
+        return names_intersect(a, b[1:]) or names_intersect(a[1:], b)
+    return (a[0] == b[0] or "?" in (a[0], b[0])) and names_intersect(a[1:], b[1:])
+
+
+@functools.lru_cache(maxsize=None)
+def patterns_intersect(a, b):
+    """Can one path match both a and b? `**` matches any number of segments."""
+    if not a or not b:
+        return all(part == "**" for part in a + b)
+    if a[0] == "**":
+        return patterns_intersect(a[1:], b) or patterns_intersect(a, b[1:])
+    if b[0] == "**":
+        return patterns_intersect(a, b[1:]) or patterns_intersect(a[1:], b)
+    return names_intersect(a[0], b[0]) and patterns_intersect(a[1:], b[1:])
+
+
+def file_entries(data, key):
+    """The (index, path) entries of files.<key> that are usable strings."""
+    files = data.get("files", {})
+    value = files.get(key, []) if isinstance(files, dict) else []
+    if not isinstance(value, list):
+        return []
+    return [(i, p) for i, p in enumerate(value) if isinstance(p, str) and p.strip()]
+
+
+def check_paths(data):
+    errors = []
+    valid = {}
+    for key in ("create", "modify", "do_not_touch"):
+        valid[key] = []
+        for index, path in file_entries(data, key):
+            problem = path_problem(path)
+            if problem:
+                errors.append(f"files.{key}[{index}]: {problem}; got {show(path)}")
+            else:
+                valid[key].append(path)
+    for left, right in (("create", "modify"), ("create", "do_not_touch"), ("modify", "do_not_touch")):
+        for a in valid[left]:
+            for b in valid[right]:
+                if patterns_intersect(pattern_for(a), pattern_for(b)):
+                    errors.append(f"files.{left} {show(a)} overlaps files.{right} {show(b)}")
+    files = data.get("files", {})
+    if isinstance(files, dict) and all(files.get(key, []) == [] for key in ("create", "modify")):
+        errors.append("files.create and files.modify are both empty: list at least one file")
+    return errors
+
+
+def check_kind(data):
+    if data.get("kind") != "codemod":
+        return []
+    files = data.get("files", {})
+    if not isinstance(files, dict) or not all(isinstance(files.get(k, []), list) for k in ("create", "modify")):
+        return []
+    paths = [p for key in ("create", "modify") for _, p in file_entries(data, key) if not path_problem(p)]
+    if any(len(segments(p)) > 1 and segments(p)[0] == "codemods" for p in paths):
+        return []
+    return ["kind codemod must create or modify a file under codemods/"]
+
+
+class Modules:
+    """modules.yaml, read the first time a handoff names a module."""
+
+    def __init__(self, path):
+        self.path = path
+        self.loaded = False
+        self.data = None
+        self.error = None
+
+    def load(self):
+        if self.loaded:
+            return
+        self.loaded = True
+        try:
+            text = Path(self.path).read_text(encoding="utf-8")
+        except FileNotFoundError:
+            return
+        except (OSError, UnicodeDecodeError) as e:
+            self.error = f"cannot read: {e}"
+            return
+        data, problem = load_yaml(text)
+        if problem:
+            self.error = f"invalid YAML: {problem}"
+        elif not isinstance(data, dict):
+            self.error = "must be a YAML mapping of module name to module"
+        else:
+            self.data = data
+
+    def check(self, data):
+        name = data.get("module")
+        if not isinstance(name, str) or not name.strip():
+            return []
+        self.load()
+        if self.error:
+            return [f"{self.path}: {self.error}"]
+        if self.data is None:
+            return []
+        if name not in self.data:
+            return [f"module {show(name)} is not defined in {self.path}"]
+        module = self.data[name]
+        root = module.get("path") if isinstance(module, dict) else None
+        if not isinstance(root, str) or not root.strip():
+            return [f"module {show(name)} has no path in {self.path}"]
+        reason = data.get("cross_module_reason")
+        if isinstance(reason, str) and reason.strip():
+            return []
+        prefix = segments(root)
+        errors = []
+        for key in ("create", "modify"):
+            for index, path in file_entries(data, key):
+                if not path_problem(path) and segments(path)[: len(prefix)] != prefix:
+                    errors.append(
+                        f"files.{key}[{index}]: {show(path)} is outside module {show(name)} ({root}); "
+                        "set cross_module_reason"
+                    )
+        return errors
+
+
+def check_handoff(raw, modules):
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return ["not valid UTF-8"]
+    frontmatter, body, first_line, structural = split_document(text.replace("\r\n", "\n"))
+    errors = [structural] if structural else []
+    if frontmatter is not None:
+        data, problem = load_yaml(frontmatter, first_line)
+        if problem:
+            errors.append(f"invalid YAML in frontmatter: {problem}")
+        else:
+            errors += check_schema(data)
+            if isinstance(data, dict):
+                errors += check_paths(data) + check_kind(data) + modules.check(data)
+    return errors + check_body(body)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Check handoffs against the handoff schema.")
+    parser.add_argument("paths", nargs="+", metavar="PATH", help="handoff file to check, or - for stdin")
+    parser.add_argument(
+        "--modules",
+        default="./modules.yaml",
+        metavar="PATH",
+        help="modules.yaml for the cross-module check, skipped if the file does not exist (default: %(default)s)",
+    )
+    args = parser.parse_args()
+    if args.paths.count("-") > 1:
+        parser.error("- (stdin) can only be given once")
+
+    modules = Modules(args.modules)
+    status = 0
+    for path in args.paths:
+        try:
+            raw = sys.stdin.buffer.read() if path == "-" else Path(path).read_bytes()
+        except OSError as e:
+            print(f"{path}: cannot read: {e.strerror or e}", file=sys.stderr)
+            status = 2
+            continue
+        errors = check_handoff(raw, modules)
+        for error in errors:
+            print(f"{path}: {error}", file=sys.stderr)
+        if errors:
+            status = max(status, 1)
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main())

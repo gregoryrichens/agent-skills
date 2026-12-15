@@ -1,0 +1,29 @@
+---
+id: report-json
+kind: feature
+tier: sonnet
+model: Claude Sonnet 5.5
+effort: medium
+why: multi-file feature, no sensitive or complex core logic
+files:
+  modify:
+    - src/report/cli.py
+branch: report-json
+done_checks:
+  full:
+    - make test
+  slow:
+    - make e2e
+---
+
+## Goal
+
+Add a `--json` flag to the report command.
+
+## Context
+
+The report command lives in `src/report/cli.py`.
+
+## Constraints
+
+- Keep the plain-text output unchanged.

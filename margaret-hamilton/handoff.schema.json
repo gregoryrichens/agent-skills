@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Handoff frontmatter",
+  "description": "The YAML frontmatter of a handoff: the task an engineering lead sends an engineer for one PR or revision.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "kind", "tier", "model", "effort", "why", "branch", "done_checks"],
+  "properties": {
+    "id": {
+      "description": "must be a kebab-case PR id, such as auth-api",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*(?![\\s\\S])"
+    },
+    "kind": {
+      "enum": ["feature", "fix", "codemod", "migration", "tests", "rewrite", "cleanup"]
+    },
+    "tier": {
+      "enum": ["haiku", "sonnet", "opus"]
+    },
+    "model": {
+      "$ref": "#/$defs/nonBlankString"
+    },
+    "effort": {
+      "enum": ["low", "medium", "high", "xhigh"]
+    },
+    "why": {
+      "description": "must be one non-blank line",
+      "type": "string",
+      "pattern": "^(?=[^\\r\\n]*\\S)[^\\r\\n]+(?![\\s\\S])"
+    },
+    "module": {
+      "$ref": "#/$defs/nonBlankString"
+    },
+    "cross_module_reason": {
+      "$ref": "#/$defs/nonBlankString"
+    },
+    "files": {
+      "type": "object",
+      "additionalProperties": false,
+      "default": {},
+      "properties": {
+        "create": {
+          "$ref": "#/$defs/paths"
+        },
+        "modify": {
+          "$ref": "#/$defs/paths"
+        },
+        "do_not_touch": {
+          "$ref": "#/$defs/paths"
+        }
+      }
+    },
+    "branch": {
+      "$ref": "#/$defs/nonBlankString"
+    },
+    "base": {
+      "$ref": "#/$defs/nonBlankString",
+      "default": "main"
+    },
+    "pr": {
+      "description": "must be a pull request URL, such as https://github.com/owner/repo/pull/12",
+      "type": "string",
+      "pattern": "^https://github\\.com/[^/\\s]+/[^/\\s]+/pull/[1-9][0-9]*(?![\\s\\S])"
+    },
+    "new_dependencies": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/nonBlankString"
+      }
+    },
+    "may_update_snapshots": {
+      "type": "boolean",
+      "default": false
+    },
+    "risk": {
+      "enum": ["normal", "high"],
+      "default": "normal"
+    },
+    "done_checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["full"],
+      "properties": {
+        "fast": {
+          "$ref": "#/$defs/commands",
+          "default": []
+        },
+        "full": {
+          "$ref": "#/$defs/commands",
+          "minItems": 1
+        }
+      }
+    }
+  },
+  "$defs": {
+    "nonBlankString": {
+      "description": "must not be blank",
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "paths": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/nonBlankString"
+      }
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/nonBlankString"
+      }
+    }
+  }
+}
