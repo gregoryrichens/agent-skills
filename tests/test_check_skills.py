@@ -83,10 +83,10 @@ class CheckSkillsTest(unittest.TestCase):
         self.assertEqual(run(root).returncode, 0)
 
     def test_rule_7_max_words(self):
-        self.assert_fails(FIXTURES / "rule-7-max-words", "beta/SKILL.md", "the limit is 800")
+        self.assert_fails(FIXTURES / "rule-7-max-words", "beta/SKILL.md", "the limit is 1000")
 
     def test_max_words_flag(self):
-        self.assertEqual(run(FIXTURES / "rule-7-max-words", "--max-words", "1000").returncode, 0)
+        self.assertEqual(run(FIXTURES / "rule-7-max-words", "--max-words", "1002").returncode, 0)
         result = run(FIXTURES / "clean", "--max-words", "1")
         self.assertEqual(result.returncode, 1)
         self.assertIn("the limit is 1", result.stderr)
