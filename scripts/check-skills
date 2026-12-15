@@ -1,0 +1,158 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.10"
+# dependencies = []
+# ///
+"""Check that every skill in the repo follows the repo's conventions.
+
+Report-only. Exit codes: 0 ok, 1 check failed, 2 usage error.
+"""
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+MAX_WORDS = 800
+MIN_DUPLICATE_WORDS = 15
+
+
+def split_frontmatter(text):
+    """Return (fields, body). Frontmatter is simple `key: value` lines."""
+    lines = text.splitlines()
+    if lines and lines[0].rstrip() == "---":
+        for end in range(1, len(lines)):
+            if lines[end].rstrip() == "---":
+                fields = {}
+                for line in lines[1:end]:
+                    match = re.match(r"([A-Za-z0-9_-]+):(.*)$", line)
+                    if match:
+                        value = match[2].strip()
+                        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+                            value = value[1:-1].strip()
+                        fields[match[1]] = value
+                return fields, "\n".join(lines[end + 1 :])
+    return {}, text
+
+
+def paragraphs(text):
+    for block in re.split(r"\n\s*\n", text):
+        words = block.casefold().split()
+        if len(words) >= MIN_DUPLICATE_WORDS:
+            yield " ".join(words)
+
+
+def is_named(script, text):
+    for name in {script.name, script.stem}:
+        if re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", text):
+            return True
+    return False
+
+
+def check(root, max_words):
+    errors = []
+
+    def error(path, message):
+        errors.append(f"{path.relative_to(root).as_posix()}: {message}")
+
+    def read(path):
+        try:
+            return path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            error(path, f"cannot read file: {exc}")
+            return ""
+
+    skills = sorted(p for p in root.iterdir() if (p / "SKILL.md").is_file())
+    readme_path = root / "README.md"
+    readme = read(readme_path) if readme_path.is_file() else ""
+    seen = {}  # paragraph -> [(skill name, file)], first occurrence per skill
+
+    for skill in skills:
+        skill_md = skill / "SKILL.md"
+        docs = {p: read(p) for p in [skill_md, *sorted(skill.glob("references/*.md"))]}
+        fields, body = split_frontmatter(docs[skill_md])
+
+        # Rule 1: name and description.
+        name = fields.get("name")
+        if not name:
+            error(skill_md, "frontmatter `name:` is missing or empty")
+        elif name != skill.name:
+            error(skill_md, f"frontmatter `name: {name}` does not match folder name `{skill.name}`")
+        if not fields.get("description"):
+            error(skill_md, "frontmatter `description:` is missing or empty")
+
+        for path, text in docs.items():
+            # Rules 2 and 3.
+            for number, line in enumerate(text.splitlines(), 1):
+                if "<!--" in line:
+                    error(path, f"HTML comment on line {number}")
+                if "example file only" in line.casefold():
+                    error(path, f'"example file only" text on line {number}')
+
+            # Rule 6.
+            content = body if path == skill_md else text
+            for paragraph in paragraphs(content):
+                places = seen.setdefault(paragraph, [])
+                if any(owner == skill.name for owner, _ in places):
+                    continue
+                for _, other in places:
+                    excerpt = " ".join(paragraph.split()[:8])
+                    error(path, f'paragraph also appears in {other.relative_to(root).as_posix()}: "{excerpt}..."')
+                places.append((skill.name, path))
+
+        # Rule 4: README link.
+        link = f"({skill.name}/SKILL.md)"
+        if link not in readme:
+            error(readme_path, f"no link to skill `{skill.name}`; expected `{link}`")
+
+        # Rule 5: scripts are named in the skill's docs.
+        scripts_dir = skill / "scripts"
+        if scripts_dir.is_dir():
+            text = "\n".join(docs.values())
+            for script in sorted(scripts_dir.iterdir()):
+                if script.is_file() and not script.name.startswith(".") and not is_named(script, text):
+                    error(script, f"script is not named in {skill.name}/SKILL.md or its references/*.md")
+
+        # Rule 7: body length.
+        count = len(body.split())
+        if count > max_words:
+            error(skill_md, f"body is {count} words; the limit is {max_words}")
+
+    # Rule 8: Claude agent wrappers.
+    skill_names = {p.name for p in skills}
+    for agent in sorted(root.glob("agents/claude/*.md")):
+        name = split_frontmatter(read(agent))[0].get("name")
+        if not name:
+            error(agent, "frontmatter `name:` is missing or empty")
+        elif name != agent.stem:
+            error(agent, f"frontmatter `name: {name}` does not match file name `{agent.stem}`")
+        elif name not in skill_names:
+            error(agent, f"no skill folder named `{name}`")
+
+    return errors
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--root", type=Path, default=Path(__file__).resolve().parent.parent,
+        help="repo to check (default: the repo containing this script)",
+    )
+    parser.add_argument(
+        "--max-words", type=int, default=MAX_WORDS, metavar="N",
+        help=f"maximum words in a SKILL.md body (default: {MAX_WORDS})",
+    )
+    args = parser.parse_args()
+    if not args.root.is_dir():
+        parser.error(f"--root: not a directory: {args.root}")
+    if args.max_words < 0:
+        parser.error("--max-words: must not be negative")
+
+    errors = check(args.root.resolve(), args.max_words)
+    for line in errors:
+        print(line, file=sys.stderr)
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

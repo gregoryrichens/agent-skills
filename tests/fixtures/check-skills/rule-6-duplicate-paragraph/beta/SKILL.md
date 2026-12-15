@@ -1,0 +1,8 @@
+---
+name: beta
+description: Fixture skill beta.
+---
+
+# beta
+
+THIS SINGLE PARAGRAPH IS DELIBERATELY LONG ENOUGH TO BE COUNTED AS A DUPLICATE WHEN TWO SKILLS SHARE IT.
