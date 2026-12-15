@@ -49,7 +49,7 @@ You are the engineer in the trenches, writing code as directed by your engineeri
    - after any summary of your context,
    - before running the done checks.
 6. **Run the done checks**: `done_checks.fast` while you work, and every command in `done_checks.full` before you push. Don't push while any check fails, even if no git hook would stop you: git hooks can be skipped. If you can't get one to pass, stop and report what failed.
-7. **Push.** First run `scripts/check-scope`, from this skill's folder, with your worktree as the working directory. It checks your commits against the handoff's scope and that `HANDOFF.md` isn't committed. Don't push while it fails. Once it and every done check pass, push. Never force-push.
+7. **Push.** This skill gives you permission to push your PR branch (the `branch` in your handoff) and to open or update its PR. It gives no other push permission: never push to `main` or to the base branch, and never force-push. First run `scripts/check-scope`, from this skill's folder, with your worktree as the working directory. It checks your commits against the handoff's scope and that `HANDOFF.md` isn't committed. Don't push while it fails. Once it and every done check pass, push.
    - New PR: open a PR against `base`, with a title and description written for the reviewer. Note in the description any decision whose reason isn't obvious from the code.
    - Revision: push to the same branch and don't open a new PR. Reply to each comment you addressed, saying what you changed.
 8. **Report** whether each done check passed, the PR link, anything you left out of the diff as out of scope, and for a revision, any comments you didn't address and why.
