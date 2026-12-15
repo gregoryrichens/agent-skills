@@ -8,15 +8,15 @@ The four existing engineering skills cover the work, with one new agent. The scr
 | margaret-hamilton | Working | Keep. Add an approval gate: before dispatching anything, she sends you a summary of the PR breakdown and revises it until you approve. Move the handoff format, model ids, the two-failure limit and tracking into scripts. |
 | scotty | Working, marked "example file only" | Keep as the only agent that changes code. It also takes the platform, test-writing, codemod and proof tasks. |
 | code-reviewer | Example only | Rewrite with a narrow scope: it gets the CI results and checks only what tools cannot. |
-| auditor (new) | Does not exist | Runs on a schedule across projects, read-only. It turns tool findings into cleanup tasks for Margaret Hamilton and questions for you. |
+| christian-wolff (new) | Does not exist | You start it by hand each week; it reads all projects and changes nothing. It turns tool findings into cleanup tasks for Margaret Hamilton and questions for you. |
 
 Where content goes:
 
 - SKILL.md: role, inputs, outputs, workflow and judgment calls, under a word limit.
 - references/: anything needed at only one step or for one handoff kind, such as templates and decision tables.
-- scripts/: anything a tool answers the same way every time. The sentence leaves the skill in the same PR that adds the tool.
-- contracts/ (top level): formats two skills share, as schemas: handoff, report, review findings, tracker.
-- Wrappers, hooks and the GitHub ruleset: anything that must be enforced, not requested.
+- scripts/: anything a tool answers the same way every time.
+- Schemas for formats two skills share (handoff, report, review findings, tracker): in the folder of the skill that writes them.
+- Enforcement: only GitHub (ruleset, required CI checks), the agent's harness (tool limits, pre-tool hooks) and T3. Scripts and git hooks can be skipped. Hooks are built for Claude Code first; agents/HOOKS.md explains how to port them to Codex CLI, Gemini CLI and Antigravity, which all support blocking pre-tool hooks.
 
 The blueprint has a table per agent with the specific files.
 
@@ -46,8 +46,8 @@ The blueprint also covers a six-phase build order and eight gaps in the current 
 
 ## Decisions for you
 
-1. Standards location: I recommend a separate engineering-standards repo, because it is installed by version while agent-skills is linked live. The alternative is standards/ inside agent-skills, which means one less repo.
-2. How skills reach shared files: skills are linked one folder at a time, so ../contracts/ is unreliable. I recommend an install.sh that puts the top-level scripts on PATH.
-3. Dispatch as a script: this only works if T3 offers delegate_task outside the agent's own tools. I could not tell from the repo.
-4. Run records and metrics: I recommend one store outside the project repos, so metrics cover all projects.
-5. The auditor: its name and what triggers its schedule are yours to pick.
+1. Standards location: decided. A separate engineering-standards repo, created when the first project needs shared configs.
+2. How skills reach shared files: decided. Each shared file lives in the folder of the skill that owns it. Solve a file two skills truly need when it appears.
+3. Dispatch as a script: decided. No script. A Claude PreToolUse hook on delegate_task runs validate-handoff.
+4. Run records and metrics: decided. A separate store with a lightweight dashboard, in its own repo or tool. Not part of this plan.
+5. The auditor: decided. Named christian-wolff. You start the weekly audit by hand; no scheduled run.

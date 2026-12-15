@@ -82,17 +82,11 @@ Run `claude --agent margaret-hamilton` to start a session as her. You never star
 
 `sbx create` writes Docker's stock guide into `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and `~/AGENTS.md`, so every agent reads it on every run. It assumes Docker's default setup, which conflicts with this one: it tells agents to have you store your personal GitHub token (`sbx secret set github -t "$(gh auth token)"`), and that pushing from the sandbox is pre-authorized. See [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/).
 
-`sandbox/guide.md` replaces it. It keeps only what is true for this setup: GitHub access comes from item-plz, and the global rules decide when agents push. After every `sbx create`, run:
+After every `sbx create`, replace it with `sandbox/guide.md`, which keeps only what is true for this setup:
 
 ```bash
 sandbox/apply-guide.sh
 ```
-
-It only replaces Docker's guide if the text matches `sandbox/docker-guide.reviewed.md`, the copy last reviewed. If Docker has changed it, the script changes nothing, prints what changed and exits with an error. Then:
-
-1. Copy anything new that agents need into `sandbox/guide.md`.
-2. Run the `cp` command it prints, which records Docker's new text as reviewed.
-3. Re-run the script, and commit both files.
 
 ### After adding, renaming or deleting a skill
 
