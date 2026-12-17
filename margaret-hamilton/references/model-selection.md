@@ -2,24 +2,7 @@
 
 Use this before you dispatch each subtask. Pick a model tier first, then an effort level, and record both in the subtask's handoff.
 
-Tiers are named after Claude models, but they describe capability, not a vendor. On another provider, use the model in the same tier from the table below.
-
-## Models by provider
-
-| Provider | Opus tier<br>Heavy reasoning and complex architecture | Sonnet tier<br>Balanced everyday coding and agents | Haiku tier<br>Fast, high-volume work and subagents |
-|---|---|---|---|
-| Anthropic (baseline) | Claude Opus 5.5 | Claude Sonnet 5.5 | Claude Haiku 5.5 |
-| OpenAI | GPT-6.2 Astra ($8 / $40) | GPT-6.2 Sol ($2 / $10) or GPT-6.1 Terra ($1 / $5) | GPT-6 Luna or Codex Spark |
-| Google | Gemini 4 Carbon for the hardest tasks; Gemini 4 Neon ($3 / $15) for frequent complex work | Gemini 4 Hydrogen | Gemini 3.8 Flash or Gemma 3 (open-weight) |
-| Meta | Muse Wonder Full or Muse Wonder | Muse Spark | Muse Ember ($0.10 / $0.50) |
-| xAI (SpaceXAI) | Grok 4.7 with `xhigh` reasoning ($2 / $6) | Grok 4.7 at default `high` reasoning, or Grok 4.7 Fast | Grok 4.1 Fast (legacy enterprise tier) |
-
-Prices are per 1M input / output tokens.
-
-Notes:
-
-- **Claude Fable 5.2** sits one step above the Opus tier, as an ultra-frontier tier. Don't use it unless I ask.
-- **xAI** uses the same model, Grok 4.7, in the Opus and Sonnet tiers. The tier is set by its reasoning level, so for Grok the reasoning level comes from the tier and overrides the effort table below.
+Tiers are named after Claude models, but they describe capability, not a vendor. The models in each tier, per provider, are in [`models.yaml`](../models.yaml).
 
 ## Step 1: pick the tier
 
@@ -81,7 +64,7 @@ Tier: sonnet · Model: Claude Sonnet 5.5 · Effort: medium · Why: multi-file fe
 
 Keep the "why" to one line, naming the rule that decided it.
 
-The names in the table are not the ids `delegate_task` accepts. Call `orchestrator_capabilities` to get the provider's `providerInstanceId`, the model id, and its effort option name and values, then pass them in `target`, e.g.:
+The display names are not the IDs `delegate_task` accepts. The IDs for each tier are under `t3` in [`models.yaml`](../models.yaml). Call `orchestrator_capabilities` to confirm them and to get the provider's `providerInstanceId`, the model id, and its effort option name and values, then pass them in `target`, e.g.:
 
 ```json
 { "providerInstanceId": "<from orchestrator_capabilities>", "model": "<model id>", "options": { "effort": "medium" } }
