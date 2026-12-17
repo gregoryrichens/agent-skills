@@ -1,0 +1,7 @@
+extends: occurrence
+message: "SKILL.md is over 1000 words. Move detail into references/."
+level: error
+# raw + \S+ counts the whole file, the way `wc -w` does.
+scope: raw
+max: 1000
+token: '\S+'

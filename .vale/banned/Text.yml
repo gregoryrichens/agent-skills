@@ -1,0 +1,10 @@
+extends: existence
+message: "Remove '%s': HTML comments and 'example file only' markers don't belong in skills."
+level: error
+# Vale's Markdown parser hides HTML comments, so match against the raw file.
+scope: raw
+ignorecase: true
+nonword: true
+tokens:
+  - '<!--'
+  - 'example\s+file\s+only'
