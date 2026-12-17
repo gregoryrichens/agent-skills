@@ -5,11 +5,206 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "margaret-hamilton" / "scripts" / "validate-handoff"
-FIXTURES = ROOT / "tests" / "fixtures" / "validate-handoff"
+# Every handoff under test is written here by setUpModule and removed after the run.
+TMP = tempfile.TemporaryDirectory()
+FIXTURES = Path(TMP.name)
 VALID = FIXTURES / "valid"
 INVALID = FIXTURES / "invalid"
 MODULE_FIXTURES = INVALID / "modules"
 MODULES_YAML = MODULE_FIXTURES / "modules.yaml"
+
+BODY = """
+## Goal
+
+Add a `--json` flag to the report command.
+
+## Context
+
+The report command lives in `src/report/cli.py`.
+
+## Constraints
+
+- Keep the plain-text output unchanged.
+"""
+
+BASE = """---
+id: report-json
+kind: feature
+tier: sonnet
+model: Claude Sonnet 5.5
+effort: medium
+why: multi-file feature, no sensitive or complex core logic
+files:
+  modify:
+    - src/report/cli.py
+branch: report-json
+done_checks:
+  full:
+    - python3 -m unittest discover -s tests
+---
+""" + BODY
+
+
+def vary(*changes):
+    """BASE with each (old, new) replacement applied. Each old must occur exactly once."""
+    text = BASE
+    for old, new in changes:
+        if text.count(old) != 1:
+            raise ValueError(f"expected one occurrence of {old!r}, found {text.count(old)}")
+        text = text.replace(old, new)
+    return text
+
+
+def add(lines):
+    """A change that appends lines to the end of the frontmatter."""
+    return ("\n---\n\n", f"\n{lines}\n---\n\n")
+
+
+def body(text):
+    """A change that replaces the whole body."""
+    return (BODY, "\n" + text)
+
+
+def kind(name):
+    return ("kind: feature", f"kind: {name}")
+
+
+HAIKU = [("tier: sonnet", "tier: haiku"), ("Claude Sonnet 5.5", "Claude Haiku 5.5"), ("effort: medium", "effort: low")]
+MODIFY = "  modify:\n    - src/report/cli.py"
+
+VALID_HANDOFFS = {
+    "cleanup": vary(
+        kind("cleanup"),
+        *HAIKU,
+        ("    - python3", '    - "! git grep -n legacy_export -- src"\n    - python3'),
+    ),
+    "codemod": vary(
+        kind("codemod"),
+        ("effort: medium", "effort: high"),
+        (MODIFY, "  create:\n    - codemods/print-to-logger/rule.yml\n    - codemods/print-to-logger/rule-test.yml"),
+    ),
+    "feature": vary(
+        ("files:\n", "module: report\ncross_module_reason: the flag is documented in the shared docs\nfiles:\n"),
+        (
+            MODIFY,
+            """  create:
+    - src/report/json_output.py
+    - tests/report/test_json_output.py
+  modify:
+    - src/report/cli.py
+    - docs/reports.md
+  do_not_touch:
+    - src/report/html/""",
+        ),
+        ("  full:\n", "  fast:\n    - python3 -m unittest tests.report.test_json_output\n  full:\n"),
+        add("base: main\nnew_dependencies: []\nmay_update_snapshots: false\nrisk: normal"),
+    ),
+    "fix": vary(kind("fix"), *HAIKU),
+    "migration": vary(
+        kind("migration"),
+        ("files:\n", "module: billing\nfiles:\n"),
+        ("src/report/cli.py\nbranch", "src/billing/**\nbranch"),
+        add("base: logger-codemod"),
+    ),
+    "preamble": "Use the scotty skill.\n\n" + BASE,
+    "revision": vary(kind("fix"), add("pr: https://github.com/example/widgets/pull/42")),
+    "rewrite": vary(
+        kind("rewrite"),
+        ("effort: medium", "effort: high"),
+        add("may_update_snapshots: true\nnew_dependencies:\n  - hypothesis==6.100.0"),
+        (
+            "- Keep the plain-text output unchanged.\n",
+            """- Run a differential test of the old tokenizer against the new one before removing the old one.
+
+```markdown
+## Goal
+
+A heading inside a code block is not a section of the handoff.
+```
+""",
+        ),
+    ),
+    "tests": vary(
+        kind("tests"),
+        ("tier: sonnet", "tier: opus"),
+        ("Claude Sonnet 5.5", "Claude Opus 5.5"),
+        ("effort: medium", "effort: xhigh"),
+        (MODIFY, "  create:\n    - tests/test_parser.py\n  do_not_touch:\n    - src/"),
+        add("risk: high"),
+    ),
+}
+
+
+def modify_path(path):
+    return ("src/report/cli.py\nbranch", f"{path}\nbranch")
+
+
+INVALID_HANDOFFS = {
+    "absolute-path": vary(modify_path("/etc/hosts")),
+    "blank-string": vary(("Claude Sonnet 5.5", '"   "')),
+    "codemod-outside-codemods": vary(kind("codemod")),
+    "create-do-not-touch-overlap": vary((MODIFY, "  create:\n    - scotty/notes.md\n  do_not_touch:\n    - scotty/")),
+    "create-modify-overlap": vary(
+        (MODIFY, "  create:\n    - src/report/cli.py\n  modify:\n    - ./src/report/cli.py")
+    ),
+    "duplicate-heading": vary(
+        body("## Goal\n\nDo it.\n\n## Context\n\nOne.\n\n## Context\n\nTwo.\n\n## Constraints\n\nNone.\n")
+    ),
+    "duplicate-key": vary(add("effort: high")),
+    "effort-max": vary(("effort: medium", "effort: max")),
+    "empty-done-checks-full": vary(("full:\n    - python3 -m unittest discover -s tests", "full: []")),
+    "empty-goal": vary(body("## Goal\n\n## Context\n\nSome.\n\n## Constraints\n\nNone.\n")),
+    "frontmatter-not-a-mapping": "---\n- id: report-json\n- kind: feature\n---\n" + BODY,
+    "headings-out-of-order": vary(body("## Goal\n\nDo it.\n\n## Constraints\n\nNone.\n\n## Context\n\nSome.\n")),
+    "invalid-effort": vary(("effort: medium", "effort: extreme")),
+    "invalid-id": vary(("id: report-json", "id: Report_JSON")),
+    "invalid-kind": vary(kind("chore")),
+    "invalid-pr-url": vary(add('pr: "#42"')),
+    "invalid-risk": vary(add("risk: low")),
+    "invalid-tier": vary(("tier: sonnet", "tier: fable")),
+    "invalid-yaml": vary(("why: multi-file feature, no sensitive or complex core logic", "why: 'unclosed")),
+    "missing-heading": vary(body("## Goal\n\nDo it.\n\n## Constraints\n\nNone.\n")),
+    "missing-required-field": vary(("branch: report-json\n", "")),
+    "modify-do-not-touch-overlap": vary((MODIFY, MODIFY + '\n  do_not_touch:\n    - "src/**/*.py"')),
+    "multiline-why": vary(
+        ("why: multi-file feature, no sensitive or complex core logic", "why: |-\n  multi-file feature\n  and also a second line")
+    ),
+    "no-files": vary((MODIFY, "  do_not_touch:\n    - README.md")),
+    "no-frontmatter": "## Goal\n\nDo it.\n\n## Context\n\n## Constraints\n",
+    "not-utf8": BASE.encode().replace(b"multi-file feature, no sensitive or complex core logic", b"caf\xe9"),
+    "parent-dir-in-path": vary(modify_path("src/../../secrets.txt")),
+    "path-is-repo-root": vary(modify_path("./")),
+    "unknown-done-checks-field": vary(("python3 -m unittest discover -s tests", "make test\n  slow:\n    - make e2e")),
+    "unknown-field": vary(add("priority: urgent")),
+    "unknown-files-field": vary((MODIFY, MODIFY + "\n  delete:\n    - src/report/old.py")),
+    "unterminated-frontmatter": vary(("---\n" + BODY, "\n## Goal\n\nDo it.\n\n## Context\n\n## Constraints\n")),
+    "wrong-type": vary(add("may_update_snapshots: sometimes")),
+}
+
+
+def module_handoff(module, *paths):
+    listed = "\n    - ".join(paths)
+    return vary(
+        ("files:\n", f"module: {module}\nfiles:\n"),
+        ("src/report/cli.py\nbranch", f"{listed}\nbranch"),
+    )
+
+
+MODULE_HANDOFFS = {
+    "module-without-path": module_handoff("orphan", "src/orphan/a.py"),
+    "outside-module": module_handoff("report", "src/report/cli.py", "src/billing/invoice.py"),
+    "unknown-module": module_handoff("search", "src/search/index.py"),
+}
+
+MODULES = """report:
+  path: src/report
+  owner: reporting
+billing:
+  path: src/billing/
+  owner: payments
+orphan:
+  owner: nobody
+"""
 
 # Fixture name -> the one error it triggers, without the `<path>: ` prefix.
 EXPECTED = {
@@ -93,6 +288,17 @@ Do the thing.
 
 
 def setUpModule():
+    unittest.addModuleCleanup(TMP.cleanup)
+    for directory, handoffs in [
+        (VALID, VALID_HANDOFFS),
+        (INVALID, INVALID_HANDOFFS),
+        (MODULE_FIXTURES, MODULE_HANDOFFS),
+    ]:
+        directory.mkdir()
+        for name, content in handoffs.items():
+            data = content if isinstance(content, bytes) else content.encode()
+            (directory / f"{name}.md").write_bytes(data)
+    MODULES_YAML.write_text(MODULES)
     # The first `uv run --script` prints an install message to stderr. Get it out of the way,
     # so the tests can compare stderr exactly.
     result = run("--help")
@@ -249,7 +455,7 @@ class Kinds(unittest.TestCase):
 
 
 class Modules(unittest.TestCase):
-    outside = (MODULE_FIXTURES / "outside-module.md").read_text()
+    outside = MODULE_HANDOFFS["outside-module"]
 
     def test_skipped_without_modules_yaml(self):
         with tempfile.TemporaryDirectory() as tmp:
