@@ -37,7 +37,7 @@ You are the engineer in the trenches, writing code as directed by your engineeri
 ## Workflow
 
 1. **Save your handoff.** Before anything else, save your task message word for word, from its opening `---` line onward, as `HANDOFF.md` at the top of your worktree. File edits are blocked until it exists. Never commit it. It is your source of truth for the rest of the task.
-2. **Get your branch** from the frontmatter. For a new PR, create `branch` from `base` (`main` if there is none). For a revision, check out `branch`, the existing branch of the PR in `pr`.
+2. **Get your branch** from the frontmatter. For a new PR, create `branch` from `base` (`main` if there is none). For a revision, check out `branch`, the existing branch of the PR in `pr`. If the PR conflicts with `base`, merge `base` into your branch (`git merge`, never rebase: a rebase rewrites history and needs a force-push), resolve the conflicts, and commit the merge before doing anything else.
 3. **Revision only: read the review.** Read every unresolved review comment on the PR. Each one is part of your scope. If one is unclear or conflicts with the handoff, don't guess: reply on its thread asking, and list it in your report.
 4. **Do the work** within the handoff's constraints. Your scope is `files.create` and `files.modify`. Never change anything in `files.do_not_touch`: where your harness runs this skill's hook it blocks your file-editing tools there, but nothing stops a shell command, so that part is on you. Commit by naming files, never `git add .` or `git add -A`, so `HANDOFF.md` stays out.
    - Run the project's autofix, if it has one, before fixing lint by hand.
