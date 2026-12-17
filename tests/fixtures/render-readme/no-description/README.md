@@ -1,5 +1,0 @@
-# Test
-
-## Skills
-
-## Setup
