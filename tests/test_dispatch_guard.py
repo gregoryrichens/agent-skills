@@ -7,14 +7,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from test_validate_handoff import INVALID_HANDOFFS, VALID_HANDOFFS
+
 ROOT = Path(__file__).resolve().parent.parent
 GUARD = ROOT / "margaret-hamilton" / "scripts" / "dispatch-guard"
-FIXTURES = ROOT / "tests" / "fixtures" / "validate-handoff"
 PREAMBLE = "Use the scotty skill.\n\n"
-
-
-def fixture(name):
-    return (FIXTURES / name).read_text(encoding="utf-8")
 
 
 class DispatchGuardTest(unittest.TestCase):
@@ -35,23 +32,23 @@ class DispatchGuardTest(unittest.TestCase):
         self.assertIn(reason, result.stderr)
 
     def test_valid_handoff_with_preamble_is_allowed(self):
-        result = self.dispatch(PREAMBLE + fixture("valid/feature.md"))
+        result = self.dispatch(PREAMBLE + VALID_HANDOFFS["feature"])
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_invalid_handoff_is_blocked_with_the_validators_error(self):
-        result = self.dispatch(PREAMBLE + fixture("invalid/no-files.md"))
+        result = self.dispatch(PREAMBLE + INVALID_HANDOFFS["no-files"])
         self.assert_blocked(result, "files.create and files.modify are both empty")
 
     def test_task_without_a_handoff_is_blocked(self):
         self.assert_blocked(self.dispatch("Fix the login bug."), "no frontmatter")
 
     def test_missing_validator_is_blocked(self):
-        result = self.dispatch(fixture("valid/feature.md"), DISPATCH_GUARD_VALIDATOR="/nonexistent")
+        result = self.dispatch(VALID_HANDOFFS["feature"], DISPATCH_GUARD_VALIDATOR="/nonexistent")
         self.assert_blocked(result, "missing or not executable: /nonexistent")
 
     def test_validator_that_is_not_executable_is_blocked(self):
         with tempfile.NamedTemporaryFile() as file:
-            result = self.dispatch(fixture("valid/feature.md"), DISPATCH_GUARD_VALIDATOR=file.name)
+            result = self.dispatch(VALID_HANDOFFS["feature"], DISPATCH_GUARD_VALIDATOR=file.name)
         self.assert_blocked(result, "missing or not executable")
 
     def test_any_nonzero_validator_exit_is_blocked(self):
@@ -77,7 +74,7 @@ class DispatchGuardTest(unittest.TestCase):
             # A PATH that can find bash, for the shebang, and nothing else.
             bash = subprocess.check_output(["sh", "-c", "command -v bash"], text=True).strip()
             os.symlink(bash, Path(directory) / "bash")
-            result = self.dispatch(fixture("valid/feature.md"), PATH=directory)
+            result = self.dispatch(VALID_HANDOFFS["feature"], PATH=directory)
         self.assert_blocked(result, "jq is not installed")
 
     def test_stdin_that_is_not_json_is_blocked(self):
