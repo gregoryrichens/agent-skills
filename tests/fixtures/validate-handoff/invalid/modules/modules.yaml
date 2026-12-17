@@ -1,8 +1,0 @@
-report:
-  path: src/report
-  owner: reporting
-billing:
-  path: src/billing/
-  owner: payments
-orphan:
-  owner: nobody
