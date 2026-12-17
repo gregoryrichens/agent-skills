@@ -9,6 +9,11 @@ Run it from the worktree, with no arguments, before pushing. It fails if a chang
 file matches files.do_not_touch or is outside files.create and files.modify, or if
 HANDOFF.md is tracked.
 
+The changed files are those that differ from the merge base with `base`. A handoff
+with `pr` is a revision: its changed files are those touched by the non-merge commits
+that are in neither origin/<branch> nor `base`, so the PR's earlier work and whatever
+a merge of `base` brings in don't count.
+
 Exit codes: 0 ok, 1 check failed, 2 usage error.
 """
 
@@ -45,19 +50,56 @@ def git(root, *args):
     return os.fsdecode(result.stdout)
 
 
+def resolve_commit(root, ref):
+    """The commit that ref points to, or None if there isn't one."""
+    result = subprocess.run(
+        ["git", "-C", root, "rev-parse", "--verify", "--quiet", "--end-of-options", ref + "^{commit}"],
+        capture_output=True,
+    )
+    return os.fsdecode(result.stdout).strip() if result.returncode == 0 else None
+
+
 def resolve_base(root, base):
     for ref in (f"refs/remotes/origin/{base}", base):
-        result = subprocess.run(
-            ["git", "-C", root, "rev-parse", "--verify", "--quiet", "--end-of-options", ref + "^{commit}"],
-            capture_output=True,
-        )
-        if result.returncode == 0:
-            return os.fsdecode(result.stdout).strip()
+        commit = resolve_commit(root, ref)
+        if commit:
+            return commit
     raise CheckFailed(f"base '{base}' not found: neither origin/{base} nor {base} is a commit. Fetch it and try again.")
 
 
 def nul_list(output):
     return [item for item in output.split("\0") if item]
+
+
+def branch_changes(root, base):
+    """The files that differ between HEAD and its merge base with base."""
+    merge_base = git(root, "merge-base", base, "HEAD").strip()
+    # --no-renames: a file moved out of a protected path must show up under its old name.
+    return nul_list(git(root, "diff", "--name-only", "-z", "--no-renames", "--no-relative", f"{merge_base}..HEAD"))
+
+
+def revision_changes(root, data, base):
+    """The files touched by this revision's own commits."""
+    for key in ("pr", "branch"):
+        value = data.get(key)
+        if not isinstance(value, str) or not value.strip():
+            raise CheckFailed(f"HANDOFF.md: {key} must be a non-blank string on a revision")
+    branch = data["branch"]
+    head = resolve_commit(root, f"refs/remotes/origin/{branch}")
+    if head is None:
+        raise CheckFailed(
+            f"origin/{branch} not found, so this revision's commits can't be told apart from the PR's. "
+            "Run `git fetch origin` and try again."
+        )
+    # base is excluded as well as the remote head: after a merge of base, its own
+    # non-merge commits are reachable from HEAD and not from origin/<branch>.
+    commits = git(root, "rev-list", "--no-merges", "HEAD", f"^{head}", f"^{base}").split()
+    changed = set()
+    for commit in commits:
+        changed.update(nul_list(git(
+            root, "diff-tree", "-r", "--root", "--no-commit-id", "--name-only", "-z", "--no-renames", commit
+        )))
+    return sorted(changed)
 
 
 def check(root):
@@ -76,9 +118,8 @@ def check(root):
     if not isinstance(base, str) or not base.strip():
         raise CheckFailed("HANDOFF.md: base must be a non-blank string")
 
-    merge_base = git(root, "merge-base", resolve_base(root, base), "HEAD").strip()
-    # --no-renames: a file moved out of a protected path must show up under its old name.
-    changed = nul_list(git(root, "diff", "--name-only", "-z", "--no-renames", "--no-relative", f"{merge_base}..HEAD"))
+    base_commit = resolve_base(root, base)
+    changed = revision_changes(root, data, base_commit) if "pr" in data else branch_changes(root, base_commit)
 
     for path in changed:
         if path == guard.HANDOFF:

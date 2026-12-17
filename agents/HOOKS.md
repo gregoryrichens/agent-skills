@@ -58,6 +58,7 @@ A call is blocked by exiting with code 2, and the agent sees what the hook wrote
 
 - Bash can still write files (`>`, `sed -i`, `git apply` and so on), as can any other tool that isn't in the matcher. [`scotty/scripts/check-scope`](../scotty/scripts/check-scope) catches these once they are committed: Scotty runs it before push, and it fails on any changed file that matches `do_not_touch` or is outside `create` and `modify`. It is a step in his workflow, so nothing runs it for him, and it doesn't see uncommitted changes (it warns) or files git ignores.
 - `files.create` and `files.modify` at edit time. Only `check-scope` compares changes against them.
+- On a revision (a handoff with `pr`), a conflict resolution made inside a merge commit. `check-scope` only checks the revision's non-merge commits.
 - A rewritten `HANDOFF.md`. Both scripts trust it, so an agent that removes an entry from it removes the protection.
 - A protected file reached by another name that doesn't resolve to its path: a hard link, or different capitalisation on a case-insensitive filesystem. `check-scope` sees the committed path.
 - A hook that the harness cancels or times out before it exits. The first run on a machine is the slowest, because `uv` has to fetch PyYAML.

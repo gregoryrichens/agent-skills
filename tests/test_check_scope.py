@@ -203,6 +203,124 @@ class BaseTest(CheckScopeTest):
         self.assert_fails(self.check(), "base 'nowhere' not found")
 
 
+class RevisionTest(CheckScopeTest):
+    """With `pr` in the handoff, only the commits made since origin/<branch> are checked."""
+
+    def setUp(self):
+        super().setUp()
+        # The original PR's work, already pushed. It is all out of bounds for the revision.
+        self.commit("vendor/pr.py", "pr-only.txt")
+        self.git("update-ref", "refs/remotes/origin/feature", "HEAD")
+        self.git("update-ref", "refs/remotes/origin/trunk", "trunk")
+        self.revision = FIXTURE.replace(
+            "base: trunk\n", "base: trunk\npr: https://github.com/example/example/pull/1\n"
+        )
+        self.write("HANDOFF.md", self.revision)
+
+    def advance_base(self, *paths):
+        """Commit the paths on origin/trunk, leaving the local trunk stale."""
+        self.git("switch", "-q", "--detach", "origin/trunk")
+        self.commit(*paths)
+        self.git("update-ref", "refs/remotes/origin/trunk", "HEAD")
+        self.git("switch", "-q", "feature")
+
+    def merge_base_in(self):
+        self.git("merge", "-q", "--no-ff", "-m", "merge base", "origin/trunk")
+
+    def test_the_same_branch_fails_without_pr(self):
+        self.write("HANDOFF.md", FIXTURE)
+        self.commit("src/app.py")
+        self.assert_fails(self.check(), "vendor/pr.py: matches the do_not_touch entry 'vendor/'", "pr-only.txt: outside")
+
+    def test_no_commits_since_the_remote_head(self):
+        self.assert_passes(self.check())
+
+    def test_only_allowed_files(self):
+        self.commit("src/app.py", "src/new/module.py")
+        self.assert_passes(self.check())
+
+    def test_protected_file(self):
+        self.write("vendor/pr.py", "edited by the revision\n")
+        self.git("commit", "-q", "-m", "change", "--", "vendor/pr.py")
+        self.assert_fails(self.check(), "vendor/pr.py: matches the do_not_touch entry 'vendor/'")
+
+    def test_out_of_scope_file(self):
+        self.commit("README.md")
+        self.assert_fails(self.check(), "README.md: outside files.create and files.modify")
+
+    def test_an_earlier_commit_of_the_revision_counts(self):
+        self.commit("LICENSE")
+        self.commit("src/app.py")
+        self.assert_fails(self.check(), "LICENSE:")
+
+    def test_a_reverted_edit_still_counts(self):
+        self.commit("LICENSE")
+        self.git("revert", "--no-edit", "HEAD")
+        self.assert_fails(self.check(), "LICENSE:")
+
+    def test_file_moved_out_of_a_protected_directory(self):
+        (self.repo / "src" / "new").mkdir(parents=True)
+        self.git("mv", "vendor/pr.py", "src/new/pr.py")
+        self.git("commit", "-q", "-m", "move")
+        self.assert_fails(self.check(), "vendor/pr.py: matches the do_not_touch entry 'vendor/'")
+
+    def test_unusual_file_name(self):
+        self.commit("naïve file.txt")
+        self.assert_fails(self.check(), "naïve file.txt: outside")
+
+    def test_changes_from_merging_the_base_do_not_count(self):
+        self.advance_base("LICENSE", "base-only.txt")
+        self.merge_base_in()
+        self.assert_passes(self.check())
+
+    def test_own_commits_around_a_base_merge_count(self):
+        self.commit("before.txt")
+        self.advance_base("base-only.txt")
+        self.merge_base_in()
+        self.commit("after.txt")
+        result = self.check()
+        self.assert_fails(result, "before.txt: outside", "after.txt: outside")
+        self.assertNotIn("base-only.txt", result.stderr)
+        self.assertNotIn("pr-only.txt", result.stderr)
+
+    def test_commits_from_merging_another_branch_count(self):
+        self.git("switch", "-q", "-c", "side")
+        self.commit("LICENSE")
+        self.git("switch", "-q", "feature")
+        self.git("merge", "-q", "--no-ff", "-m", "merge side", "side")
+        self.assert_fails(self.check(), "LICENSE:")
+
+    def test_local_base_is_used_without_origin(self):
+        self.git("update-ref", "-d", "refs/remotes/origin/trunk")
+        self.git("switch", "-q", "trunk")
+        self.commit("base-only.txt")
+        self.git("switch", "-q", "feature")
+        self.git("merge", "-q", "--no-ff", "-m", "merge base", "trunk")
+        self.assert_passes(self.check())
+
+    def test_remote_branch_missing(self):
+        self.git("update-ref", "-d", "refs/remotes/origin/feature")
+        self.assert_fails(self.check(), "origin/feature not found", "git fetch origin")
+
+    def test_local_branch_is_not_a_substitute_for_the_remote_one(self):
+        self.git("update-ref", "-d", "refs/remotes/origin/feature")
+        self.git("branch", "origin/feature", "HEAD")
+        self.assert_fails(self.check(), "origin/feature not found")
+
+    def test_branch_missing_from_the_handoff(self):
+        self.write("HANDOFF.md", self.revision.replace("branch: feature\n", ""))
+        self.assert_fails(self.check(), "branch must be a non-blank string")
+
+    def test_blank_pr(self):
+        self.write("HANDOFF.md", FIXTURE.replace("base: trunk\n", "base: trunk\npr:\n"))
+        self.assert_fails(self.check(), "pr must be a non-blank string")
+
+    def test_handoff_tracked(self):
+        self.git("add", "HANDOFF.md")
+        self.git("commit", "-q", "-m", "oops")
+        self.assert_fails(self.check(), "HANDOFF.md is tracked")
+
+
 class WarningTest(CheckScopeTest):
     def test_clean_tree_apart_from_the_handoff(self):
         self.commit("src/app.py")
