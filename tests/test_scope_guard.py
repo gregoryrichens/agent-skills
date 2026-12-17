@@ -17,8 +17,42 @@ ROOT = Path(__file__).resolve().parent.parent
 GUARD = ROOT / "scotty" / "scripts" / "scope-guard"
 SKILL = ROOT / "scotty" / "SKILL.md"
 VALIDATOR = ROOT / "margaret-hamilton" / "scripts" / "validate-handoff"
-FIXTURE = (ROOT / "tests" / "fixtures" / "scope-guard" / "handoff.md").read_text(encoding="utf-8")
 NO_HANDOFF = "Save your handoff as HANDOFF.md before editing anything."
+FIXTURE = """\
+---
+id: scope-guard-fixture
+kind: feature
+tier: sonnet
+model: Claude Sonnet 5.5
+effort: medium
+why: fixture for the scope-guard tests
+files:
+  modify:
+    - src/
+  do_not_touch:
+    - LICENSE
+    - vendor/
+    - migrations
+    - config/*.yaml
+    - "**/*.lock"
+branch: scope-guard-fixture
+done_checks:
+  full:
+    - "true"
+---
+
+## Goal
+
+A handoff with one do_not_touch entry of each shape: a file, a directory with and without a trailing slash, and two globs.
+
+## Context
+
+Used by tests/test_scope_guard.py.
+
+## Constraints
+
+- None.
+"""
 
 
 class WorktreeTest(unittest.TestCase):
