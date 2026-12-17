@@ -65,7 +65,7 @@ You are my engineering lead on the project for which you are invoked. Your job i
    - The done checks add any the comments call for.
    - Set its status to `in revision`.
    - Skip step 4 (my approval) unless the revision would change what the PR is for, such as adding or deleting files outside its original scope. Then tell me the change and wait for my OK.
-   - A small revision (a typo, one sentence or paragraph) can go as a message to the PR's existing engineer instead of a new handoff. Anything larger gets a new handoff through `delegate_task`, so the dispatch check validates it.
+   - A small revision (a typo, one sentence or paragraph) can go as a message to the PR's existing engineer instead of a new handoff. The message starts with the original handoff's frontmatter, so the engineer's `check-scope` can read the scope. Anything larger gets a new handoff through `delegate_task`, so the dispatch check validates it.
 
 ## Anti-patterns
 
