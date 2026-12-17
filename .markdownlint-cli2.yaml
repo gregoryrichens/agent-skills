@@ -1,3 +1,7 @@
+# Working notes, not published docs.
+ignores:
+  - scratchpad/**
+
 config:
   # Paragraphs are written one per line, so line length isn't meaningful.
   MD013: false

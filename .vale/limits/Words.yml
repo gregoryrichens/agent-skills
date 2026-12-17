@@ -1,7 +1,8 @@
 extends: occurrence
-message: "SKILL.md is over 1000 words. Move detail into references/."
+message: "The body of SKILL.md is over 1000 words. Move detail into references/."
 level: error
-# raw + \S+ counts the whole file, the way `wc -w` does.
-scope: raw
+# summary is the whole body as one block, without frontmatter, headings or code
+# blocks. Don't use text: it counts each paragraph separately.
+scope: summary
 max: 1000
 token: '\S+'
