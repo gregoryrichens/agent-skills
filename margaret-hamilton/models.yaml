@@ -1,12 +1,9 @@
-# Model data for margaret-hamilton.
+# This file is the only list of models per tier. Margaret Hamilton reads it
+# directly; nothing renders it. The rules for choosing a tier and an effort
+# level are in references/model-selection.md.
 #
-# `tiers`, `providers[].name`, `providers[].cells`, `prices_note` and `notes`
-# are rendered into the "Models by provider" section of
-# references/model-selection.md by scripts/render-models. All text is Markdown,
-# written out verbatim.
-#
-# `providers[].t3` is not rendered. It holds the ids that T3's `delegate_task`
-# takes, and is present only for providers T3 can dispatch to.
+# `providers[].t3` holds the ids that T3's `delegate_task` takes, and is
+# present only for providers T3 can dispatch to.
 
 # When the t3 ids were last checked against `orchestrator_capabilities`.
 verified: 2026-12-15
@@ -71,4 +68,4 @@ prices_note: Prices are per 1M input / output tokens.
 
 notes:
   - "**Claude Fable 5.2** sits one step above the Opus tier, as an ultra-frontier tier. Don't use it unless I ask."
-  - "**xAI** uses the same model, Grok 4.7, in the Opus and Sonnet tiers. The tier is set by its reasoning level, so for Grok the reasoning level comes from the tier and overrides the effort table below."
+  - "**xAI** uses the same model, Grok 4.7, in the Opus and Sonnet tiers. The tier is set by its reasoning level, so for Grok the reasoning level comes from the tier and overrides the effort table in `references/model-selection.md`."
