@@ -1,0 +1,71 @@
+# This file is the only list of models per tier. Margaret Hamilton reads it
+# directly; nothing renders it. The rules for choosing a tier and an effort
+# level are in references/model-selection.md.
+#
+# `providers[].t3` holds the ids that T3's `delegate_task` takes, and is
+# present only for providers T3 can dispatch to.
+
+# When the t3 ids were last checked against `orchestrator_capabilities`.
+verified: 2026-12-15
+
+tiers:
+  - key: opus
+    title: Opus tier
+    subtitle: Heavy reasoning and complex architecture
+  - key: sonnet
+    title: Sonnet tier
+    subtitle: Balanced everyday coding and agents
+  - key: haiku
+    title: Haiku tier
+    subtitle: Fast, high-volume work and subagents
+
+providers:
+  - name: Anthropic (baseline)
+    cells:
+      opus: Claude Opus 5.5
+      sonnet: Claude Sonnet 5.5
+      haiku: Claude Haiku 5.5
+    t3:
+      providerInstanceId: claudeAgent
+      effortOption: effort
+      models:
+        opus: [claude-opus-5-5]
+        sonnet: [claude-sonnet-5-5]
+        haiku: [claude-haiku-5-5]
+
+  - name: OpenAI
+    cells:
+      opus: GPT-6.2 Astra ($8 / $40)
+      sonnet: GPT-6.2 Sol ($2 / $10) or GPT-6.1 Terra ($1 / $5)
+      haiku: GPT-6 Luna or Codex Spark
+    t3:
+      providerInstanceId: codex
+      effortOption: reasoningEffort
+      models:
+        opus: [gpt-6.2-astra]
+        sonnet: [gpt-6.2-sol, gpt-6.1-terra]
+        haiku: [gpt-6-luna]
+
+  - name: Google
+    cells:
+      opus: Gemini 4 Carbon for the hardest tasks; Gemini 4 Neon ($3 / $15) for frequent complex work
+      sonnet: Gemini 4 Hydrogen
+      haiku: Gemini 3.8 Flash or Gemma 3 (open-weight)
+
+  - name: Meta
+    cells:
+      opus: Muse Wonder Full or Muse Wonder
+      sonnet: Muse Spark
+      haiku: Muse Ember ($0.10 / $0.50)
+
+  - name: xAI (SpaceXAI)
+    cells:
+      opus: Grok 4.7 with `xhigh` reasoning ($2 / $6)
+      sonnet: Grok 4.7 at default `high` reasoning, or Grok 4.7 Fast
+      haiku: Grok 4.1 Fast (legacy enterprise tier)
+
+prices_note: Prices are per 1M input / output tokens.
+
+notes:
+  - "**Claude Fable 5.2** sits one step above the Opus tier, as an ultra-frontier tier. Don't use it unless I ask."
+  - "**xAI** uses the same model, Grok 4.7, in the Opus and Sonnet tiers. The tier is set by its reasoning level, so for Grok the reasoning level comes from the tier and overrides the effort table in `references/model-selection.md`."
