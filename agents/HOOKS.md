@@ -2,6 +2,8 @@
 
 Rules that a hook enforces, so they don't depend on the agent remembering them. One section per agent.
 
+The hook behaviour these sections rely on was verified by a live test on 2026-12-15: T3's tool reaches Claude Code hooks as `mcp__t3-code__delegate_task` with the handoff in `tool_input.task`, hooks in a skill's frontmatter fire, and exit code 2 blocks the call. The evidence is in closed PR [#8](https://github.com/gregoryrichens/agent-skills/pull/8).
+
 ## Margaret Hamilton
 
 Both hooks are declared in the `hooks.PreToolUse` frontmatter of [`margaret-hamilton/SKILL.md`](../margaret-hamilton/SKILL.md). Claude Code registers them when the skill is invoked. They live in the skill because in T3 she runs as a skill invoked in a thread, where [`claude/margaret-hamilton.md`](claude/margaret-hamilton.md) doesn't load.
