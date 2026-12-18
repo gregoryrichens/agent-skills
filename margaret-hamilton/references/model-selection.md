@@ -56,10 +56,13 @@ Never move a subtask down a tier after a failure.
 
 ## Step 4: record the choice
 
-Put the choice on the `Tier:` line of the handoff, and pass the same model and effort when you call `delegate_task`:
+Put the choice in the handoff's frontmatter, and pass the same model and effort when you call `delegate_task`:
 
-```
-Tier: sonnet · Model: Claude Sonnet 5.5 · Effort: medium · Why: multi-file feature, no sensitive or complex core logic
+```yaml
+tier: sonnet
+model: Claude Sonnet 5.5
+effort: medium
+why: multi-file feature, no sensitive or complex core logic
 ```
 
 Keep the "why" to one line, naming the rule that decided it.

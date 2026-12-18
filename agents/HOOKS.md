@@ -29,7 +29,7 @@ A call is blocked by exiting with code 2, and the agent sees what the hook wrote
 
 ### No file edits
 
-**Enforces:** Margaret doesn't edit files with the editing tools. Every matching call is blocked with `Margaret Hamilton does not edit files. Engineers own all changes; use scripts/tracker for the tracker.`
+**Enforces:** Margaret doesn't edit files with the editing tools. Every matching call is blocked with `Margaret Hamilton does not edit files. Engineers own all changes.`
 
 **Declared:** matcher `Write|Edit|MultiEdit|NotebookEdit`, with the command inline in the frontmatter. There is no script to go missing.
 
