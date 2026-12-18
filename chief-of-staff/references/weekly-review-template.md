@@ -1,4 +1,3 @@
-<!-- example file only: to update -->
 # Weekly Review: Week of YYYY-MM-DD
 
 ## Wins

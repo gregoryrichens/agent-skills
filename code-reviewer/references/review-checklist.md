@@ -1,4 +1,3 @@
-<!-- example file only: to update -->
 # Review Checklist
 
 ## Correctness
