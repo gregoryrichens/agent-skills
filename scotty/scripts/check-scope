@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.10"
-# dependencies = ["pyyaml==6.0.2"]
+# requires-python = ">=3.13"
+# dependencies = ["ruamel.yaml==0.19.1"]
 # ///
 """Check that the commits on this branch stay inside the scope in HANDOFF.md.
 
@@ -14,28 +14,18 @@ with `pr` is a revision: its changed files are those touched by the non-merge co
 that are in neither origin/<branch> nor `base`, so the PR's earlier work and whatever
 a merge of `base` brings in don't count.
 
+Reading HANDOFF.md and matching paths are in lib/handoff.py, shared with scope-guard.
+
 Exit codes: 0 ok, 1 check failed, 2 usage error.
 """
 
-import importlib.machinery
-import importlib.util
 import os
 import subprocess
 import sys
 from pathlib import Path
 
-
-def load_guard():
-    """Load scope-guard, which holds the handoff reader and the path matching."""
-    sys.dont_write_bytecode = True
-    path = str(Path(__file__).resolve().parent / "scope-guard")
-    loader = importlib.machinery.SourceFileLoader("scope_guard", path)
-    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
-    loader.exec_module(module)
-    return module
-
-
-guard = load_guard()
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
+from handoff import HANDOFF, HandoffError, entries, matches, read_handoff, worktree_root  # noqa: E402
 
 
 class CheckFailed(Exception):
@@ -105,15 +95,15 @@ def revision_changes(root, data, base):
 def check(root):
     """Return the list of problems. Raise if the check can't be completed."""
     problems = []
-    tracked = git(root, "ls-files", "-z", "--", guard.HANDOFF) or git(
-        root, "ls-tree", "-z", "--name-only", "HEAD", "--", guard.HANDOFF
+    tracked = git(root, "ls-files", "-z", "--", HANDOFF) or git(
+        root, "ls-tree", "-z", "--name-only", "HEAD", "--", HANDOFF
     )
     if tracked:
         problems.append("HANDOFF.md is tracked by git. Take it out of your commits; it must never be pushed.")
 
-    data = guard.read_handoff(root)
-    allowed = guard.entries(data, "create") + guard.entries(data, "modify")
-    protected = guard.entries(data, "do_not_touch")
+    data = read_handoff(root)
+    allowed = entries(data, "create") + entries(data, "modify")
+    protected = entries(data, "do_not_touch")
     base = data.get("base", "main")  # the schema's default
     if not isinstance(base, str) or not base.strip():
         raise CheckFailed("HANDOFF.md: base must be a non-blank string")
@@ -122,18 +112,18 @@ def check(root):
     changed = revision_changes(root, data, base_commit) if "pr" in data else branch_changes(root, base_commit)
 
     for path in changed:
-        if path == guard.HANDOFF:
+        if path == HANDOFF:
             continue  # reported above if it is still tracked
-        entry = next((e for e in protected if guard.matches(e, path)), None)
+        entry = next((e for e in protected if matches(e, path)), None)
         if entry is not None:
             problems.append(f"{path}: matches the do_not_touch entry '{entry}'")
-        elif not any(guard.matches(e, path) for e in allowed):
+        elif not any(matches(e, path) for e in allowed):
             problems.append(f"{path}: outside files.create and files.modify")
     return problems
 
 
 def warn_if_uncommitted(root):
-    output = git(root, "status", "--porcelain", "--", ".", f":(exclude,top){guard.HANDOFF}").rstrip("\n")
+    output = git(root, "status", "--porcelain", "--", ".", f":(exclude,top){HANDOFF}").rstrip("\n")
     if output:
         print("warning: uncommitted changes, which this check doesn't cover:", file=sys.stderr)
         for line in output.split("\n"):
@@ -145,18 +135,18 @@ def main():
         print("usage: check-scope (no arguments; run it from the worktree)", file=sys.stderr)
         return 2
     try:
-        root = guard.worktree_root(os.getcwd())
-    except guard.HandoffError:
+        root = worktree_root(os.getcwd())
+    except HandoffError:
         print("check-scope: not inside a git worktree", file=sys.stderr)
         return 2
-    if not os.path.lexists(os.path.join(root, guard.HANDOFF)):
+    if not os.path.lexists(os.path.join(root, HANDOFF)):
         print(f"check-scope: no HANDOFF.md in {root}", file=sys.stderr)
         return 2
 
     try:
         problems = check(root)
         warn_if_uncommitted(root)
-    except (CheckFailed, guard.HandoffError) as e:
+    except (CheckFailed, HandoffError) as e:
         print(f"check-scope: {e}", file=sys.stderr)
         return 1
     for problem in problems:

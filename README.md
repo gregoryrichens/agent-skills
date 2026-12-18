@@ -25,7 +25,7 @@ git clone <repo-url> agent-skills
 cd agent-skills
 ```
 
-Run steps 1, 2, 4 and 5 from inside this folder. Each link records the folder's full path through `$PWD`, so it keeps working after you leave the folder. If you move the repo later, run the steps again.
+Run steps 1, 2, 4 and 5 from inside this folder. Each link records the folder's full path through `$PWD`, so it keeps working after you leave the folder. If you move the repo later, run the steps again. Skills import shared code from `lib/`, so install them by symlink from a clone; copying a single skill folder elsewhere won't work.
 
 ### 1. Link into `~/.agents/skills/`
 

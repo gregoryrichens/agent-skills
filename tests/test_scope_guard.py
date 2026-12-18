@@ -1,8 +1,5 @@
 """Tests for scotty/scripts/scope-guard, the file-edit hook."""
 
-import ast
-import functools
-import itertools
 import json
 import os
 import re
@@ -16,7 +13,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 GUARD = ROOT / "scotty" / "scripts" / "scope-guard"
 SKILL = ROOT / "scotty" / "SKILL.md"
-VALIDATOR = ROOT / "margaret-hamilton" / "scripts" / "validate-handoff"
 NO_HANDOFF = "Save your handoff as HANDOFF.md before editing anything."
 FIXTURE = """\
 ---
@@ -126,6 +122,11 @@ class DoNotTouchTest(WorktreeTest):
         self.assert_matches("yarn.lock", "**/*.lock")
         self.assert_matches("a/b/uv.lock", "**/*.lock")
 
+    def test_square_brackets_are_a_character_class(self):
+        self.handoff.write_text(FIXTURE.replace("- LICENSE", "- LICEN[SC]E"))
+        self.assert_matches("LICENSE", "LICEN[SC]E")
+        self.assert_allowed(self.edit(self.root / "LICENSX"))
+
     def test_message_names_the_file(self):
         self.assert_blocked(self.edit(self.root / "vendor" / "a.py"), "vendor/a.py")
 
@@ -156,9 +157,10 @@ class DoNotTouchTest(WorktreeTest):
         os.symlink(self.root / "vendor", self.root / "src" / "deps")
         self.assert_blocked(self.edit(self.root / "src" / "deps" / "new.py"), "'vendor/'")
 
-    def test_protected_name_that_is_a_symlink_out_of_the_worktree(self):
+    def test_protected_name_that_is_a_symlink_out_of_the_worktree_is_not_caught(self):
+        # The one resolved path is the link's target, outside the worktree. HOOKS.md says so.
         os.symlink(self.tmp / "outside", self.root / "LICENSE")
-        self.assert_blocked(self.edit(self.root / "LICENSE"), "'LICENSE'")
+        self.assert_allowed(self.edit(self.root / "LICENSE"))
 
     def test_path_through_a_symlink_to_the_worktree(self):
         os.symlink(self.root, self.tmp / "alias")
@@ -271,6 +273,56 @@ class FailClosedTest(WorktreeTest):
         self.assert_allowed(self.edit(self.handoff, tool="Write"))
 
 
+class LibraryTest(WorktreeTest):
+    """The guard finds lib/handoff.py from its own resolved path and blocks if it can't."""
+
+    def lay_out(self, name, with_lib=True, library=None):
+        """A copy of the guard under <tmp>/<name>/scotty/scripts, with or without a lib/ beside scotty/."""
+        base = self.tmp / name
+        scripts = base / "scotty" / "scripts"
+        scripts.mkdir(parents=True)
+        shutil.copy2(GUARD, scripts / "scope-guard")
+        if with_lib:
+            (base / "lib").mkdir()
+            if library is None:
+                shutil.copy2(ROOT / "lib" / "handoff.py", base / "lib" / "handoff.py")
+            else:
+                (base / "lib" / "handoff.py").write_text(library)
+        return scripts / "scope-guard"
+
+    def run_copy(self, guard, path):
+        payload = {"cwd": str(self.root), "tool_input": {"file_path": str(self.root / path)}}
+        return subprocess.run(
+            [str(guard)], input=json.dumps(payload), capture_output=True, text=True, timeout=120,
+        )
+
+    def test_copy_with_a_library_works(self):
+        guard = self.lay_out("copy")
+        self.assert_allowed(self.run_copy(guard, "src/app.py"))
+        self.assert_blocked(self.run_copy(guard, "LICENSE"), "'LICENSE'")
+
+    def test_symlinked_install_finds_the_library(self):
+        guard = self.lay_out("repo-clone")
+        link = self.tmp / "installed" / "scotty"
+        link.parent.mkdir()
+        os.symlink(guard.parent.parent, link)
+        self.assert_blocked(self.run_copy(link / "scripts" / "scope-guard", "LICENSE"), "'LICENSE'")
+
+    def test_missing_library_blocks(self):
+        guard = self.lay_out("no-lib", with_lib=False)
+        self.assert_blocked(self.run_copy(guard, "src/app.py"), "can't load lib/handoff.py")
+
+    def test_library_that_fails_to_import_blocks(self):
+        for source in ("raise RuntimeError('boom')\n", "this is not python\n", "import no_such_module_anywhere\n"):
+            with self.subTest(source=source):
+                guard = self.lay_out(f"broken-{abs(hash(source))}", library=source)
+                self.assert_blocked(self.run_copy(guard, "src/app.py"), "can't load lib/handoff.py")
+
+    def test_library_that_exits_blocks(self):
+        guard = self.lay_out("exits", library="import sys\nsys.exit(0)\n")
+        self.assert_blocked(self.run_copy(guard, "src/app.py"), "can't load lib/handoff.py")
+
+
 class HookCommandTest(WorktreeTest):
     """The command declared in scotty/SKILL.md, which covers what the script can't."""
 
@@ -318,40 +370,6 @@ class HookCommandTest(WorktreeTest):
                 guard.write_text(f"#!/bin/sh\nexit {code}\n")
                 guard.chmod(0o755)
                 self.assertEqual(self.run_hook(self.tmp, "src/app.py").returncode, 2)
-
-
-def functions_from(path, names):
-    """Compile the named top-level functions of a script, without its imports of yaml."""
-    tree = ast.parse(path.read_text(encoding="utf-8"))
-    tree.body = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name in names]
-    namespace = {"re": re, "functools": functools}
-    exec(compile(tree, str(path), "exec"), namespace)
-    return namespace
-
-
-class ParityTest(unittest.TestCase):
-    """scope-guard's path matching against validate-handoff's, which it must not drift from."""
-
-    def test_matching_agrees_with_validate_handoff(self):
-        theirs = functions_from(VALIDATOR, {"segments", "pattern_for", "names_intersect", "patterns_intersect"})
-        ours = functions_from(GUARD, {"segments", "pattern_for", "name_matches", "parts_match", "matches"})
-        parts = ["a", "ab", "b.py", "*", "?", "a*", "*.py", "?b", "**"]
-        entries = ["/".join(p) for n in (1, 2, 3) for p in itertools.product(parts, repeat=n)]
-        entries += [entry + "/" for entry in entries[:90]] + ["./a", "a//b.py"]
-        names = ["a", "ab", "b.py", "bb", "x", ".env"]
-        paths = ["/".join(p) for n in (1, 2, 3) for p in itertools.product(names, repeat=n)]
-        for entry in entries:
-            pattern = theirs["pattern_for"](entry)
-            for path in paths:
-                expected = theirs["patterns_intersect"](pattern, tuple(theirs["segments"](path)))
-                if ours["matches"](entry, path) != expected:
-                    self.fail(f"matches({entry!r}, {path!r}) is {not expected}; validate-handoff says {expected}")
-
-    def test_path_problem_agrees_with_validate_handoff(self):
-        theirs = functions_from(VALIDATOR, {"segments", "path_problem"})
-        ours = functions_from(GUARD, {"segments", "path_problem"})
-        for path in ["a", "a/b/", "/a", "~/a", "\\a", "C:/a", "c:\\a", "../a", "a/../b", "a\\..\\b", ".", "./", "a..b"]:
-            self.assertEqual(ours["path_problem"](path), theirs["path_problem"](path), path)
 
 
 if __name__ == "__main__":

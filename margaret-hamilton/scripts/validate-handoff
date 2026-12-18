@@ -1,71 +1,31 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.10"
-# dependencies = ["pyyaml==6.0.2", "jsonschema==4.23.0"]
+# requires-python = ">=3.13"
+# dependencies = ["ruamel.yaml==0.19.1", "jsonschema==4.23.0"]
 # ///
 """Check handoffs against margaret-hamilton/handoff.schema.json.
 
 A handoff is YAML frontmatter between two `---` lines, then a Markdown body.
-Any text before the opening `---` line is ignored.
+Any text before the opening `---` line is ignored. Reading the frontmatter and
+the path rules live in lib/handoff.py, which scotty's scripts share.
 
 Exit codes: 0 ok, 1 check failed, 2 usage error.
 """
 
 import argparse
-import functools
 import json
 import re
 import sys
 from pathlib import Path
 
-import yaml
 from jsonschema import Draft202012Validator
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
+from handoff import has_wildcard, load_yaml, matches, path_problem, segments, split_document  # noqa: E402
 
 SCHEMA_PATH = Path(__file__).resolve().parent.parent / "handoff.schema.json"
 HEADINGS = ["## Goal", "## Context", "## Constraints"]
 TYPE_NAMES = {"object": "a mapping", "array": "a list", "string": "a string", "boolean": "true or false"}
-
-
-class UniqueKeyLoader(yaml.SafeLoader):
-    """SafeLoader that rejects duplicate keys instead of keeping the last one."""
-
-    def construct_mapping(self, node, deep=False):
-        seen = set()
-        for key_node, _ in node.value:
-            if not isinstance(key_node, yaml.ScalarNode) or key_node.tag == "tag:yaml.org,2002:merge":
-                continue
-            key = (key_node.tag, key_node.value)
-            if key in seen:
-                raise yaml.constructor.ConstructorError(
-                    None, None, f"duplicate key {key_node.value!r}", key_node.start_mark
-                )
-            seen.add(key)
-        return super().construct_mapping(node, deep=deep)
-
-
-def load_yaml(text, first_line=1):
-    """Return (data, None), or (None, a one-line description of the problem)."""
-    try:
-        return yaml.load(text, Loader=UniqueKeyLoader), None
-    except yaml.MarkedYAMLError as e:
-        problem = " ".join((e.problem or e.context or "could not parse").split())
-        mark = e.problem_mark or e.context_mark
-        return None, f"{problem} (line {mark.line + first_line})" if mark else problem
-    except (yaml.YAMLError, ValueError, RecursionError) as e:
-        return None, " ".join(str(e).split()) or type(e).__name__
-
-
-def split_document(text):
-    """Return (frontmatter, body, first frontmatter line number, structural error)."""
-    lines = text.split("\n")
-    fences = [i for i, line in enumerate(lines) if line.rstrip() == "---"]
-    if not fences:
-        return None, text, 0, "no frontmatter: expected a line containing only ---"
-    start = fences[0] + 1
-    if len(fences) < 2:
-        return None, "\n".join(lines[start:]), 0, "unterminated frontmatter: expected a closing --- line"
-    end = fences[1]
-    return "\n".join(lines[start:end]), "\n".join(lines[end + 1 :]), start + 1, None
 
 
 def show(value):
@@ -155,53 +115,6 @@ def check_body(body):
     return errors
 
 
-def segments(path):
-    return [part for part in path.split("/") if part not in ("", ".")]
-
-
-def path_problem(path):
-    if path.startswith(("/", "~", "\\")) or re.match(r"[A-Za-z]:[/\\]", path):
-        return "path must be relative to the repo root"
-    parts = re.split(r"[/\\]", path)
-    if ".." in parts:
-        return "path must not contain '..'"
-    if not segments(path):
-        return "path must name a file or directory inside the repo, not the repo root"
-    return None
-
-
-def pattern_for(path):
-    """A path as glob segments. A plain name may be a directory, so it also covers its contents."""
-    parts = segments(path)
-    if path.endswith("/") or not re.search(r"[*?]", parts[-1]):
-        parts.append("**")
-    return tuple(parts)
-
-
-@functools.lru_cache(maxsize=None)
-def names_intersect(a, b):
-    """Can one file name match both a and b? `*` and `?` are the only wildcards."""
-    if not a or not b:
-        return not a.strip("*") and not b.strip("*")
-    if a[0] == "*":
-        return names_intersect(a[1:], b) or names_intersect(a, b[1:])
-    if b[0] == "*":
-        return names_intersect(a, b[1:]) or names_intersect(a[1:], b)
-    return (a[0] == b[0] or "?" in (a[0], b[0])) and names_intersect(a[1:], b[1:])
-
-
-@functools.lru_cache(maxsize=None)
-def patterns_intersect(a, b):
-    """Can one path match both a and b? `**` matches any number of segments."""
-    if not a or not b:
-        return all(part == "**" for part in a + b)
-    if a[0] == "**":
-        return patterns_intersect(a[1:], b) or patterns_intersect(a, b[1:])
-    if b[0] == "**":
-        return patterns_intersect(a, b[1:]) or patterns_intersect(a[1:], b)
-    return names_intersect(a[0], b[0]) and patterns_intersect(a[1:], b[1:])
-
-
 def file_entries(data, key):
     """The (index, path) entries of files.<key> that are usable strings."""
     files = data.get("files", {})
@@ -209,6 +122,11 @@ def file_entries(data, key):
     if not isinstance(value, list):
         return []
     return [(i, p) for i, p in enumerate(value) if isinstance(p, str) and p.strip()]
+
+
+def overlaps(a, b):
+    """Does a plain-path entry fall under the other entry? Two wildcard entries are not compared."""
+    return (not has_wildcard(a) and matches(b, a)) or (not has_wildcard(b) and matches(a, b))
 
 
 def check_paths(data):
@@ -225,7 +143,7 @@ def check_paths(data):
     for left, right in (("create", "modify"), ("create", "do_not_touch"), ("modify", "do_not_touch")):
         for a in valid[left]:
             for b in valid[right]:
-                if patterns_intersect(pattern_for(a), pattern_for(b)):
+                if overlaps(a, b):
                     errors.append(f"files.{left} {show(a)} overlaps files.{right} {show(b)}")
     files = data.get("files", {})
     if isinstance(files, dict) and all(files.get(key, []) == [] for key in ("create", "modify")):

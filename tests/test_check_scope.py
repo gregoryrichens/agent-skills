@@ -363,6 +363,11 @@ class CannotRunTest(CheckScopeTest):
         self.write("HANDOFF.md", "---\nfiles: [unclosed\n---\n")
         self.assert_fails(self.check(), "can't parse")
 
+    def test_square_brackets_in_a_scope_entry_are_a_character_class(self):
+        self.write("HANDOFF.md", FIXTURE.replace("- LICENSE", "- LICEN[SC]E"))
+        self.commit("LICENSE")
+        self.assert_fails(self.check(), "LICENSE: matches the do_not_touch entry 'LICEN[SC]E'")
+
     def test_malformed_scope_entry(self):
         self.write("HANDOFF.md", FIXTURE.replace("- LICENSE", "- /LICENSE"))
         self.assert_fails(self.check(), "path must be relative to the repo root")
