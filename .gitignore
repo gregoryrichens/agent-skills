@@ -7,6 +7,9 @@ Thumbs.db
 .idea/
 *.swp
 
-# Local scratchpads
+# Uncommitted agent test folder (scratchpad/ is committed)
 scratch/
 *.local.md
+
+# Python
+__pycache__/

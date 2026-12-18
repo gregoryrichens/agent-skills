@@ -1,4 +1,3 @@
-<!-- example file only: to update -->
 # Decision Matrix
 
 ## 1. Frame the decision
