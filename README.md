@@ -103,6 +103,17 @@ find ~/.claude/skills ~/.agents/skills ~/.claude/agents -maxdepth 1 -type l ! -e
 
 To update, run `git pull` inside the repo folder. The symlinks pick up changes straight away.
 
+## Checks
+
+Run these inside the sandbox. They need `pre-commit` and Docker.
+
+```bash
+make lint  # Markdown, links, copied paragraphs, word limits, shell and Python
+make test  # unit tests in tests/, if there are any
+```
+
+Tool versions, including the one for `pre-commit`, are pinned in `.pre-commit-config.yaml`.
+
 ## Conventions
 
 - The folder name must match the `name:` field in that skill's `SKILL.md` frontmatter.
