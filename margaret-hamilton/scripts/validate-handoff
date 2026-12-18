@@ -240,7 +240,7 @@ def check_kind(data):
     if not isinstance(files, dict) or not all(isinstance(files.get(k, []), list) for k in ("create", "modify")):
         return []
     paths = [p for key in ("create", "modify") for _, p in file_entries(data, key) if not path_problem(p)]
-    if any(len(segments(p)) > 1 and segments(p)[0] == "codemods" for p in paths):
+    if any(segments(p)[:1] == ["codemods"] for p in paths):
         return []
     return ["kind codemod must create or modify a file under codemods/"]
 

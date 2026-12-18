@@ -447,6 +447,18 @@ class Kinds(unittest.TestCase):
         result = run("-", stdin=handoff(kind="codemod", files="  modify: [codemods/rule.yml]"))
         self.assertEqual((result.returncode, result.stderr), (0, ""))
 
+    def test_codemod_may_list_the_codemods_directory(self):
+        for path in ["codemods/", "codemods"]:
+            with self.subTest(path):
+                result = run("-", stdin=handoff(kind="codemod", files=f"  modify: ['{path}']"))
+                self.assertEqual((result.returncode, result.stderr), (0, ""))
+
+    def test_codemods_py_is_not_the_codemods_directory(self):
+        result = run("-", stdin=handoff(kind="codemod", files="  modify: [codemods.py]"))
+        self.assertEqual(
+            (result.returncode, result.stderr), (1, f"-: {EXPECTED['codemod-outside-codemods']}\n")
+        )
+
     def test_codemods_must_be_the_top_level_directory(self):
         result = run("-", stdin=handoff(kind="codemod", files="  create: [src/codemods/rule.yml]"))
         self.assertEqual(
