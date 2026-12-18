@@ -70,7 +70,7 @@ You only need this once: new skills linked into `~/.agents/skills/` show up auto
 
 ### 4. Link the Claude agents into `~/.claude/agents/` (Claude Code only)
 
-`agents/claude/` holds Claude Code custom agents. `margaret-hamilton.md` loads her skill at startup and stops her editing files, which a skill can only ask. Her instructions stay in the skill.
+`agents/claude/` holds Claude Code custom agents. `margaret-hamilton.md` is for `claude --agent`: it loads her skill at startup and blocks her file-editing tools, which her skill's own hooks also do in any Claude Code session that loads the skill. Her instructions stay in the skill.
 
 ```bash
 mkdir -p ~/.claude/agents

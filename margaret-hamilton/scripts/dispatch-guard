@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# PreToolUse hook for delegate_task: let the call through only if its handoff
+# passes validate-handoff.
+#
+# Reads the hook's JSON on stdin. Exits 0 to allow the call and 2 to block it,
+# with the reason on stderr. It fails closed: a hook that exits with any other
+# status does not block, so every other outcome must end in 2.
+set -euo pipefail
+trap '[ $? -eq 0 ] || exit 2' EXIT
+
+block() {
+  printf 'delegate_task blocked: %s\n' "$1" >&2
+  exit 2
+}
+
+command -v jq >/dev/null 2>&1 || block "jq is not installed, so the handoff can't be read."
+
+validator="${DISPATCH_GUARD_VALIDATOR:-}"
+if [ -z "$validator" ]; then
+  dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" || block "can't find the folder that holds dispatch-guard."
+  validator="$dir/validate-handoff"
+fi
+[ -f "$validator" ] && [ -x "$validator" ] || block "the handoff validator is missing or not executable: $validator"
+
+input="$(cat)" || block "can't read the hook input on stdin."
+
+# -s reads all of stdin into one array, so empty input and trailing data are
+# rejected here too.
+jq -es 'length == 1' >/dev/null 2>&1 <<<"$input" || block "the hook input on stdin is not a single JSON document."
+jq -es '.[0].tool_input.task | type == "string" and test("\\S")' >/dev/null 2>&1 <<<"$input" ||
+  block "tool_input.task is missing, empty or not a string. Pass the handoff as the task."
+
+# Judge by the exit code only: uv writes to stderr on a cold cache.
+status=0
+errors="$(jq -rs '.[0].tool_input.task' <<<"$input" | "$validator" - 2>&1)" || status=$?
+[ "$status" -eq 0 ] || block "the handoff failed validate-handoff (exit $status). Fix it and dispatch again.
+$errors"
