@@ -7,7 +7,7 @@
 
 Run it from the worktree, with no arguments, before pushing. It fails if a changed
 file matches files.do_not_touch or is outside files.create and files.modify, or if
-HANDOFF.md is tracked.
+a commit about to be pushed touches HANDOFF.md, or HANDOFF.md is staged.
 
 The changed files are those that differ from the merge base with `base`. A handoff
 with `pr` is a revision: its changed files are those touched by the non-merge commits
@@ -95,11 +95,8 @@ def revision_changes(root, data, base):
 def check(root):
     """Return the list of problems. Raise if the check can't be completed."""
     problems = []
-    tracked = git(root, "ls-files", "-z", "--", HANDOFF) or git(
-        root, "ls-tree", "-z", "--name-only", "HEAD", "--", HANDOFF
-    )
-    if tracked:
-        problems.append("HANDOFF.md is tracked by git. Take it out of your commits; it must never be pushed.")
+    if git(root, "ls-files", "-z", "--", HANDOFF):
+        problems.append("HANDOFF.md is staged. Unstage it; it must never be committed.")
 
     data = read_handoff(root)
     allowed = entries(data, "create") + entries(data, "modify")
@@ -109,11 +106,21 @@ def check(root):
         raise CheckFailed("HANDOFF.md: base must be a non-blank string")
 
     base_commit = resolve_base(root, base)
+    # Every commit the push would publish, not just the net diff: a later commit that
+    # removes HANDOFF.md doesn't unpublish the earlier one that added it.
+    branch = data.get("branch")
+    pushed = isinstance(branch, str) and resolve_commit(root, f"refs/remotes/origin/{branch}")
+    unpushed = pushed or git(root, "merge-base", base_commit, "HEAD").strip()
+    for commit in git(root, "log", "--full-history", "--format=%h %s", f"^{unpushed}", "HEAD", "--", HANDOFF).splitlines():
+        problems.append(
+            f"commit {commit} touches HANDOFF.md, which must never be pushed. "
+            "Remove it from that commit before pushing (it isn't pushed yet, so no force-push is needed)."
+        )
     changed = revision_changes(root, data, base_commit) if "pr" in data else branch_changes(root, base_commit)
 
     for path in changed:
         if path == HANDOFF:
-            continue  # reported above if it is still tracked
+            continue  # reported above
         entry = next((e for e in protected if matches(e, path)), None)
         if entry is not None:
             problems.append(f"{path}: matches the do_not_touch entry '{entry}'")

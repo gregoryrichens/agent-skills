@@ -159,20 +159,43 @@ class ScopeTest(CheckScopeTest):
 
 
 class HandoffTrackedTest(CheckScopeTest):
-    def test_committed(self):
+    COMMITTED = "touches HANDOFF.md, which must never be pushed"
+
+    def commit_handoff(self):
         self.git("add", "HANDOFF.md")
         self.git("commit", "-q", "-m", "oops")
-        self.assert_fails(self.check(), "HANDOFF.md is tracked")
+
+    def test_committed(self):
+        self.commit_handoff()
+        self.assert_fails(self.check(), self.COMMITTED, "oops")
+
+    def test_committed_and_removed_in_a_later_commit(self):
+        # The push would still publish the first commit, though the net diff has no HANDOFF.md.
+        self.commit_handoff()
+        self.git("rm", "-q", "HANDOFF.md")
+        self.git("commit", "-q", "-m", "remove it again")
+        self.write("HANDOFF.md", FIXTURE)
+        self.assert_fails(self.check(), self.COMMITTED, "oops")
+
+    def test_committed_on_a_branch_that_was_merged(self):
+        self.git("switch", "-q", "-c", "side")
+        self.commit_handoff()
+        self.git("rm", "-q", "HANDOFF.md")
+        self.git("commit", "-q", "-m", "remove it again")
+        self.git("switch", "-q", "feature")
+        self.commit("src/app.py")
+        self.git("merge", "-q", "--no-ff", "-m", "merge side", "side")
+        self.write("HANDOFF.md", FIXTURE)
+        self.assert_fails(self.check(), self.COMMITTED, "oops")
 
     def test_staged(self):
         self.git("add", "HANDOFF.md")
-        self.assert_fails(self.check(), "HANDOFF.md is tracked")
+        self.assert_fails(self.check(), "HANDOFF.md is staged")
 
     def test_unstaged_but_still_in_head(self):
-        self.git("add", "HANDOFF.md")
-        self.git("commit", "-q", "-m", "oops")
+        self.commit_handoff()
         self.git("rm", "-q", "--cached", "HANDOFF.md")
-        self.assert_fails(self.check(), "HANDOFF.md is tracked")
+        self.assert_fails(self.check(), self.COMMITTED)
 
 
 class BaseTest(CheckScopeTest):
@@ -318,7 +341,7 @@ class RevisionTest(CheckScopeTest):
     def test_handoff_tracked(self):
         self.git("add", "HANDOFF.md")
         self.git("commit", "-q", "-m", "oops")
-        self.assert_fails(self.check(), "HANDOFF.md is tracked")
+        self.assert_fails(self.check(), "touches HANDOFF.md, which must never be pushed")
 
 
 class WarningTest(CheckScopeTest):
