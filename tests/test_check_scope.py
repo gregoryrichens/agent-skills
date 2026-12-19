@@ -57,9 +57,12 @@ class CheckScopeTest(unittest.TestCase):
         # Keep the machine's git config and hooks out of the test repos.
         self.env = {
             **{k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
-            "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
-            "GIT_AUTHOR_NAME": "Test", "GIT_AUTHOR_EMAIL": "test@example.invalid",
-            "GIT_COMMITTER_NAME": "Test", "GIT_COMMITTER_EMAIL": "test@example.invalid",
+            "GIT_CONFIG_GLOBAL": os.devnull,
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_AUTHOR_NAME": "Test",
+            "GIT_AUTHOR_EMAIL": "test@example.invalid",
+            "GIT_COMMITTER_NAME": "Test",
+            "GIT_COMMITTER_EMAIL": "test@example.invalid",
         }
         self.git("init", "-q", "-b", "trunk")
         for path in ("LICENSE", "README.md", "src/app.py", "vendor/lib.py"):
@@ -71,7 +74,11 @@ class CheckScopeTest(unittest.TestCase):
 
     def git(self, *args):
         return subprocess.run(
-            ["git", "-C", str(self.repo), *args], env=self.env, check=True, capture_output=True, text=True,
+            ["git", "-C", str(self.repo), *args],
+            env=self.env,
+            check=True,
+            capture_output=True,
+            text=True,
         ).stdout
 
     def write(self, path, text="changed\n"):
@@ -87,7 +94,13 @@ class CheckScopeTest(unittest.TestCase):
 
     def check(self, *args, cwd=None):
         return subprocess.run(
-            [str(CHECK), *args], cwd=cwd or self.repo, env=self.env, capture_output=True, text=True, timeout=120,
+            [str(CHECK), *args],
+            cwd=cwd or self.repo,
+            env=self.env,
+            capture_output=True,
+            check=False,
+            text=True,
+            timeout=120,
         )
 
     def assert_passes(self, result):
@@ -117,7 +130,9 @@ class ScopeTest(CheckScopeTest):
 
     def test_do_not_touch_wins_over_create(self):
         self.commit("src/new/uv.lock")
-        self.assert_fails(self.check(), "src/new/uv.lock: matches the do_not_touch entry '**/*.lock'")
+        self.assert_fails(
+            self.check(), "src/new/uv.lock: matches the do_not_touch entry '**/*.lock'"
+        )
 
     def test_out_of_scope_file(self):
         self.commit("README.md")
@@ -253,7 +268,11 @@ class RevisionTest(CheckScopeTest):
     def test_the_same_branch_fails_without_pr(self):
         self.write("HANDOFF.md", FIXTURE)
         self.commit("src/app.py")
-        self.assert_fails(self.check(), "vendor/pr.py: matches the do_not_touch entry 'vendor/'", "pr-only.txt: outside")
+        self.assert_fails(
+            self.check(),
+            "vendor/pr.py: matches the do_not_touch entry 'vendor/'",
+            "pr-only.txt: outside",
+        )
 
     def test_no_commits_since_the_remote_head(self):
         self.assert_passes(self.check())

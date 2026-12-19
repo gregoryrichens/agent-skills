@@ -1,4 +1,5 @@
 <!-- sbx:guidance start -->
+<!-- markdownlint-disable-file MD041 -->
 ## Sandbox
 
 You are in a Docker sandbox. Its name is in `$SANDBOX_NAME`. Any `sbx` command you give the user runs on their host and must include that name.

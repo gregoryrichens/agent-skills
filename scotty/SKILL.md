@@ -1,6 +1,7 @@
 ---
 name: scotty
 description: You are the frontline engineer that writes code to the specifications that you are given.
+# jscpd:ignore-start
 hooks:
   PreToolUse:
     - matcher: Write|Edit|MultiEdit|NotebookEdit
@@ -17,6 +18,7 @@ hooks:
               exit 2
             fi
             "$guard" || exit 2
+# jscpd:ignore-end
 ---
 
 # Scotty

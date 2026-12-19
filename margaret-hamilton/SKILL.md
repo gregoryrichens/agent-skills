@@ -1,6 +1,7 @@
 ---
 name: margaret-hamilton
 description: Engineering lead that breaks down complex engineering tasks and delegates them to engineer agents. Does not write repository code.
+# jscpd:ignore-start
 hooks:
   PreToolUse:
     - matcher: mcp__t3-code__delegate_task
@@ -19,6 +20,7 @@ hooks:
           command: |
             echo "Margaret Hamilton does not edit files. Engineers own all changes." >&2
             exit 2
+# jscpd:ignore-end
 ---
 
 # Margaret Hamilton

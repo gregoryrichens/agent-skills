@@ -13,7 +13,7 @@ block() {
   exit 2
 }
 
-command -v jq >/dev/null 2>&1 || block "jq is not installed, so the handoff can't be read."
+command -v jq > /dev/null 2>&1 || block "jq is not installed, so the handoff can't be read."
 
 validator="${DISPATCH_GUARD_VALIDATOR:-}"
 if [ -z "$validator" ]; then
@@ -26,12 +26,12 @@ input="$(cat)" || block "can't read the hook input on stdin."
 
 # -s reads all of stdin into one array, so empty input and trailing data are
 # rejected here too.
-jq -es 'length == 1' >/dev/null 2>&1 <<<"$input" || block "the hook input on stdin is not a single JSON document."
-jq -es '.[0].tool_input.task | type == "string" and test("\\S")' >/dev/null 2>&1 <<<"$input" ||
+jq -es 'length == 1' > /dev/null 2>&1 <<< "$input" || block "the hook input on stdin is not a single JSON document."
+jq -es '.[0].tool_input.task | type == "string" and test("\\S")' > /dev/null 2>&1 <<< "$input" ||
   block "tool_input.task is missing, empty or not a string. Pass the handoff as the task."
 
 # Judge by the exit code only: uv writes to stderr on a cold cache.
 status=0
-errors="$(jq -rs '.[0].tool_input.task' <<<"$input" | "$validator" - 2>&1)" || status=$?
+errors="$(jq -rs '.[0].tool_input.task' <<< "$input" | "$validator" - 2>&1)" || status=$?
 [ "$status" -eq 0 ] || block "the handoff failed validate-handoff (exit $status). Fix it and dispatch again.
 $errors"
