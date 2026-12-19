@@ -5,7 +5,7 @@ Personal agent skills, kept in one repo and symlinked into the shared `~/.agents
 ## Skills
 
 | Skill | What it does |
-|---|---|
+| --- | --- |
 | [chief-of-staff](chief-of-staff/SKILL.md) | Acts as a chief of staff, helping prioritise work, make decisions and run weekly reviews |
 | [code-reviewer](code-reviewer/SKILL.md) | Reviews code changes for correctness, security, readability and tests |
 | [margaret-hamilton](margaret-hamilton/SKILL.md) | Engineering lead that breaks down complex engineering tasks and delegates them to engineer agents |

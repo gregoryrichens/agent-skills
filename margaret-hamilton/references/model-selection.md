@@ -38,7 +38,7 @@ Anything that is not clearly Opus or Haiku goes to Sonnet. This is the default f
 Effort levels, from least to most: `low`, `medium`, `high`, `xhigh`, `max`.
 
 | Tier | Default effort | Go up a level when | Go down a level when |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Haiku | `low` | the change spans many files or the checks are fiddly (`medium`) | — |
 | Sonnet | `medium` | the subtask needs debugging, an unfamiliar codebase, or careful reasoning (`high`) | the subtask is routine and fully specified (`low`) |
 | Opus | `high` | the subtask is both sensitive and complex (`xhigh`) | — |

@@ -26,8 +26,8 @@ Before writing or changing a build plan, read `references/incremental-delivery.m
 3. Summarize your understanding of what the user would like to build, and present it to the user for approval. This may require iteration.
 4. **After** the user approves the summary, construct
 
-- a systems architecture diagram outlining major components of the application, technology choices for each, and how they fit together
-- a build plan which lays out the major features and phases for constructing the application
+   - a systems architecture diagram outlining major components of the application, technology choices for each, and how they fit together
+   - a build plan which lays out the major features and phases for constructing the application
 The intended audience for these outputs is the lead engineer defined by the margaret-hamilton skill.
 
 ## Anti-patterns
