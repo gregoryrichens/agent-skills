@@ -37,7 +37,7 @@ You are the engineer in the trenches, writing code as directed by your engineeri
 ## Workflow
 
 1. **Save your handoff.** Before anything else, save your task message word for word, from its opening `---` line onward, as `HANDOFF.md` at the top of your worktree. File edits are blocked until it exists. Never commit it. It is your source of truth for the rest of the task.
-2. **Get your branch** from the frontmatter. For a new PR, create `branch` from `base` (`main` if there is none). For a revision, check out `branch`, the existing branch of the PR in `pr`.
+2. **Get your branch** from the frontmatter. For a new PR, create `branch` from `base` (`main` if there is none). For a revision, check out `branch`, the existing branch of the PR in `pr`. If the PR conflicts with `base`, merge `base` into your branch (`git merge`, never rebase: a rebase rewrites history and needs a force-push), resolve the conflicts, and commit the merge before doing anything else.
 3. **Revision only: read the review.** Read every unresolved review comment on the PR. Each one is part of your scope. If one is unclear or conflicts with the handoff, don't guess: reply on its thread asking, and list it in your report.
 4. **Do the work** within the handoff's constraints. Your scope is `files.create` and `files.modify`. Never change anything in `files.do_not_touch`: where your harness runs this skill's hook it blocks your file-editing tools there, but nothing stops a shell command, so that part is on you. Commit by naming files, never `git add .` or `git add -A`, so `HANDOFF.md` stays out.
    - Run the project's autofix, if it has one, before fixing lint by hand.
@@ -49,7 +49,7 @@ You are the engineer in the trenches, writing code as directed by your engineeri
    - after any summary of your context,
    - before running the done checks.
 6. **Run the done checks**: `done_checks.fast` while you work, and every command in `done_checks.full` before you push. Don't push while any check fails, even if no git hook would stop you: git hooks can be skipped. If you can't get one to pass, stop and report what failed.
-7. **Push.** First run `scripts/check-scope`, from this skill's folder, with your worktree as the working directory. It checks your commits against the handoff's scope and that `HANDOFF.md` isn't committed. Don't push while it fails. Once it and every done check pass, push. Never force-push.
+7. **Push.** This skill gives you permission to push your PR branch (the `branch` in your handoff) and to open or update its PR. It gives no other push permission: never push to `main` or to the base branch, and never force-push. First run `scripts/check-scope`, from this skill's folder, with your worktree as the working directory. It checks your commits against the handoff's scope and that `HANDOFF.md` isn't committed. Don't push while it fails. Once it and every done check pass, push.
    - New PR: open a PR against `base`, with a title and description written for the reviewer. Note in the description any decision whose reason isn't obvious from the code.
    - Revision: push to the same branch and don't open a new PR. Reply to each comment you addressed, saying what you changed.
 8. **Report** whether each done check passed, the PR link, anything you left out of the diff as out of scope, and for a revision, any comments you didn't address and why.
