@@ -1,0 +1,165 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.13"
+# dependencies = ["ruamel.yaml==0.19.1"]
+# ///
+"""Check that the commits on this branch stay inside the scope in HANDOFF.md.
+
+Run it from the worktree, with no arguments, before pushing. It fails if a changed
+file matches files.do_not_touch or is outside files.create and files.modify, or if
+a commit about to be pushed touches HANDOFF.md, or HANDOFF.md is staged.
+
+The changed files are those that differ from the merge base with `base`. A handoff
+with `pr` is a revision: its changed files are those touched by the non-merge commits
+that are in neither origin/<branch> nor `base`, so the PR's earlier work and whatever
+a merge of `base` brings in don't count.
+
+Reading HANDOFF.md and matching paths are in lib/handoff.py, shared with scope-guard.
+
+Exit codes: 0 ok, 1 check failed, 2 usage error.
+"""
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
+from handoff import HANDOFF, HandoffError, entries, matches, read_handoff, worktree_root  # noqa: E402
+
+
+class CheckFailed(Exception):
+    """The check can't pass as things are. The message says why."""
+
+
+def git(root, *args):
+    result = subprocess.run(["git", "-C", root, *args], capture_output=True)
+    if result.returncode != 0:
+        detail = os.fsdecode(result.stderr).strip()
+        raise CheckFailed(f"git {' '.join(args)} failed (exit {result.returncode}): {detail}")
+    return os.fsdecode(result.stdout)
+
+
+def resolve_commit(root, ref):
+    """The commit that ref points to, or None if there isn't one."""
+    result = subprocess.run(
+        ["git", "-C", root, "rev-parse", "--verify", "--quiet", "--end-of-options", ref + "^{commit}"],
+        capture_output=True,
+    )
+    return os.fsdecode(result.stdout).strip() if result.returncode == 0 else None
+
+
+def resolve_base(root, base):
+    for ref in (f"refs/remotes/origin/{base}", base):
+        commit = resolve_commit(root, ref)
+        if commit:
+            return commit
+    raise CheckFailed(f"base '{base}' not found: neither origin/{base} nor {base} is a commit. Fetch it and try again.")
+
+
+def nul_list(output):
+    return [item for item in output.split("\0") if item]
+
+
+def branch_changes(root, base):
+    """The files that differ between HEAD and its merge base with base."""
+    merge_base = git(root, "merge-base", base, "HEAD").strip()
+    # --no-renames: a file moved out of a protected path must show up under its old name.
+    return nul_list(git(root, "diff", "--name-only", "-z", "--no-renames", "--no-relative", f"{merge_base}..HEAD"))
+
+
+def revision_changes(root, data, base):
+    """The files touched by this revision's own commits."""
+    for key in ("pr", "branch"):
+        value = data.get(key)
+        if not isinstance(value, str) or not value.strip():
+            raise CheckFailed(f"HANDOFF.md: {key} must be a non-blank string on a revision")
+    branch = data["branch"]
+    head = resolve_commit(root, f"refs/remotes/origin/{branch}")
+    if head is None:
+        raise CheckFailed(
+            f"origin/{branch} not found, so this revision's commits can't be told apart from the PR's. "
+            "Run `git fetch origin` and try again."
+        )
+    # base is excluded as well as the remote head: after a merge of base, its own
+    # non-merge commits are reachable from HEAD and not from origin/<branch>.
+    commits = git(root, "rev-list", "--no-merges", "HEAD", f"^{head}", f"^{base}").split()
+    changed = set()
+    for commit in commits:
+        changed.update(nul_list(git(
+            root, "diff-tree", "-r", "--root", "--no-commit-id", "--name-only", "-z", "--no-renames", commit
+        )))
+    return sorted(changed)
+
+
+def check(root):
+    """Return the list of problems. Raise if the check can't be completed."""
+    problems = []
+    if git(root, "ls-files", "-z", "--", HANDOFF):
+        problems.append("HANDOFF.md is staged. Unstage it; it must never be committed.")
+
+    data = read_handoff(root)
+    allowed = entries(data, "create") + entries(data, "modify")
+    protected = entries(data, "do_not_touch")
+    base = data.get("base", "main")  # the schema's default
+    if not isinstance(base, str) or not base.strip():
+        raise CheckFailed("HANDOFF.md: base must be a non-blank string")
+
+    base_commit = resolve_base(root, base)
+    # Every commit the push would publish, not just the net diff: a later commit that
+    # removes HANDOFF.md doesn't unpublish the earlier one that added it.
+    branch = data.get("branch")
+    pushed = isinstance(branch, str) and resolve_commit(root, f"refs/remotes/origin/{branch}")
+    unpushed = pushed or git(root, "merge-base", base_commit, "HEAD").strip()
+    for commit in git(root, "log", "--full-history", "--format=%h %s", f"^{unpushed}", "HEAD", "--", HANDOFF).splitlines():
+        problems.append(
+            f"commit {commit} touches HANDOFF.md, which must never be pushed. "
+            "Remove it from that commit before pushing (it isn't pushed yet, so no force-push is needed)."
+        )
+    changed = revision_changes(root, data, base_commit) if "pr" in data else branch_changes(root, base_commit)
+
+    for path in changed:
+        if path == HANDOFF:
+            continue  # reported above
+        entry = next((e for e in protected if matches(e, path)), None)
+        if entry is not None:
+            problems.append(f"{path}: matches the do_not_touch entry '{entry}'")
+        elif not any(matches(e, path) for e in allowed):
+            problems.append(f"{path}: outside files.create and files.modify")
+    return problems
+
+
+def warn_if_uncommitted(root):
+    output = git(root, "status", "--porcelain", "--", ".", f":(exclude,top){HANDOFF}").rstrip("\n")
+    if output:
+        print("warning: uncommitted changes, which this check doesn't cover:", file=sys.stderr)
+        for line in output.split("\n"):
+            print(f"  {line}", file=sys.stderr)
+
+
+def main():
+    if len(sys.argv) > 1:
+        print("usage: check-scope (no arguments; run it from the worktree)", file=sys.stderr)
+        return 2
+    try:
+        root = worktree_root(os.getcwd())
+    except HandoffError:
+        print("check-scope: not inside a git worktree", file=sys.stderr)
+        return 2
+    if not os.path.lexists(os.path.join(root, HANDOFF)):
+        print(f"check-scope: no HANDOFF.md in {root}", file=sys.stderr)
+        return 2
+
+    try:
+        problems = check(root)
+        warn_if_uncommitted(root)
+    except (CheckFailed, HandoffError) as e:
+        print(f"check-scope: {e}", file=sys.stderr)
+        return 1
+    for problem in problems:
+        print(f"check-scope: {problem}", file=sys.stderr)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

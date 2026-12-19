@@ -1,0 +1,96 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.13"
+# dependencies = ["ruamel.yaml==0.19.1"]
+# ///
+"""PreToolUse hook for the file-editing tools: keep edits out of the handoff's do_not_touch.
+
+Reads the hook's JSON on stdin. Exits 0 to allow the call and 2 to block it, with the
+reason on stderr. It fails closed: a hook that exits with any other status does not
+block, so every error must end in 2, including a failure to load lib/handoff.py. If uv
+is missing this script never starts; the hook command in scotty/SKILL.md covers that.
+
+The edit's target is resolved to one path: relative to the hook's cwd, with `~`
+expanded and symlinks followed. That path is what is checked. An edit that reaches a
+protected file through a symlink made after the guard looks is not caught, and neither
+is anything Bash writes: check-scope covers what changed before a push.
+
+Reading HANDOFF.md and matching paths are in lib/handoff.py, shared with check-scope
+and margaret-hamilton's validate-handoff.
+"""
+
+import json
+import os
+import sys
+from pathlib import Path
+
+NO_HANDOFF = "Save your handoff as HANDOFF.md before editing anything."
+
+try:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
+    from handoff import HANDOFF, HandoffError, entries, matches, read_handoff, worktree_root
+except BaseException as e:  # a hook that crashes with exit 1 would let the edit through
+    print(f"Edit blocked: scope-guard can't load lib/handoff.py: {type(e).__name__}: {e}", file=sys.stderr)
+    sys.exit(2)
+
+
+def relative_to(root, path):
+    """path relative to root, or None if it isn't strictly inside."""
+    prefix = root.rstrip(os.sep) + os.sep
+    return path[len(prefix) :] if path.startswith(prefix) else None
+
+
+def check(raw):
+    """Return None to allow the call, or the reason to block it."""
+    try:
+        event = json.loads(raw)
+    except (ValueError, RecursionError):
+        return "Edit blocked: the hook input on stdin is not a single JSON document."
+    tool_input = event.get("tool_input") if isinstance(event, dict) else None
+    if not isinstance(tool_input, dict):
+        return "Edit blocked: the hook input has no tool_input."
+    target = tool_input.get("file_path")
+    if target is None:
+        target = tool_input.get("notebook_path")
+    if not isinstance(target, str) or not target:
+        return "Edit blocked: the hook input has no tool_input.file_path or tool_input.notebook_path."
+    cwd = event.get("cwd")
+    if not isinstance(cwd, str) or not os.path.isabs(cwd):
+        return "Edit blocked: the hook input has no absolute cwd."
+
+    root = worktree_root(cwd)
+    handoff_path = os.path.join(root, HANDOFF)
+    path = os.path.realpath(os.path.join(cwd, os.path.expanduser(target)))
+    # A symlink named HANDOFF.md resolves to wherever it points, so it is not exempt.
+    if path == handoff_path:
+        return None
+    if not os.path.lexists(handoff_path):
+        return NO_HANDOFF
+
+    inside = relative_to(root, path)
+    if inside is None:
+        return None
+    for entry in entries(read_handoff(root), "do_not_touch"):
+        if matches(entry, inside):
+            return (
+                f"Edit blocked: {inside} matches the do_not_touch entry '{entry}' in HANDOFF.md. "
+                "If you can't finish without changing it, stop and report that."
+            )
+    return None
+
+
+def main():
+    try:
+        reason = check(sys.stdin.buffer.read())
+    except HandoffError as e:
+        reason = f"Edit blocked: {e}"
+    except BaseException as e:
+        reason = f"Edit blocked: scope-guard failed: {type(e).__name__}: {e}"
+    if reason is None:
+        return 0
+    print(reason, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

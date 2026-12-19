@@ -214,7 +214,7 @@ EXPECTED = {
     "create-do-not-touch-overlap": 'files.create "scotty/notes.md" overlaps files.do_not_touch "scotty/"',
     "create-modify-overlap": 'files.create "src/report/cli.py" overlaps files.modify "./src/report/cli.py"',
     "duplicate-heading": "duplicate heading '## Context'",
-    "duplicate-key": "invalid YAML in frontmatter: duplicate key 'effort' (line 15)",
+    "duplicate-key": 'invalid YAML in frontmatter: found duplicate key "effort" with value "high" (original value: "medium") (line 15)',
     "effort-max": 'effort: must be one of low, medium, high, xhigh; got "max" (max is used only when the human asks)',
     "empty-done-checks-full": "done_checks.full: must not be empty",
     "empty-goal": "'## Goal' is empty",
@@ -410,16 +410,22 @@ class Paths(unittest.TestCase):
         return result.returncode == 1
 
     def test_overlapping(self):
+        # One side is a plain path, whichever list it is in.
         for create, do_not_touch in [
             ("a/b.py", "a/b.py"),
             ("a//./b.py", "a/b.py"),
             ("a/b.py", "a"),
             ("a", "a/b.py"),
             ("a/b/c.py", "a/**"),
-            ("a/b.py", "a/*.py"),
             ("a/**", "a/b/c.py"),
-            ("a/**/*.py", "a/b/**"),
-            ("a/b?.py", "a/*1.py"),
+            ("a/b.py", "a/*.py"),
+            ("a/*.py", "a/b.py"),
+            ("a/b?.py", "a/bc.py"),
+            ("a/bc.py", "a/b?.py"),
+            ("a/b.py", "**/*.py"),
+            ("**/*.py", "a/b.py"),
+            ("a/", "a/b.py"),
+            ("a/b.py", "a/"),
         ]:
             with self.subTest(create=create, do_not_touch=do_not_touch):
                 self.assertTrue(self.overlap(create, do_not_touch))
@@ -429,12 +435,39 @@ class Paths(unittest.TestCase):
             ("a/b.py", "a/c.py"),
             ("ab/c.py", "a/"),
             ("a/b.md", "a/*.py"),
+            ("a/*.py", "a/b.md"),
             ("a/b/c.py", "a/*.py"),
             ("a/**/*.py", "b/**"),
-            ("a/[id]/page.tsx", "a/i/page.tsx"),
         ]:
             with self.subTest(create=create, do_not_touch=do_not_touch):
                 self.assertFalse(self.overlap(create, do_not_touch))
+
+    def test_two_wildcard_entries_are_not_compared(self):
+        # Only plain-path entries are tested for overlap. Scotty's guard and check-scope
+        # still stop an edit to a protected file that two such entries would have shared.
+        for create, do_not_touch in [
+            ("src/*.py", "**/*.py"),
+            ("a/**/*.py", "a/b/**"),
+            ("a/b?.py", "a/*1.py"),
+        ]:
+            with self.subTest(create=create, do_not_touch=do_not_touch):
+                self.assertFalse(self.overlap(create, do_not_touch))
+
+    def test_square_brackets_are_a_character_class(self):
+        # Entries follow PurePath.full_match, so [id] matches i or d, not the name "[id]".
+        for create, do_not_touch, expected in [
+            ("a/i/page.tsx", "a/[id]/page.tsx", True),
+            ("a/[id]/page.tsx", "a/d/page.tsx", True),
+            ("a/[id]/page.tsx", "a/x/page.tsx", False),
+            ("a/x/page.tsx", "a/[!x]/page.tsx", False),
+            ("a/[id]/page.tsx", "a/[id]/page.tsx", False),  # two wildcard entries: not compared
+        ]:
+            with self.subTest(create=create, do_not_touch=do_not_touch):
+                self.assertEqual(self.overlap(create, do_not_touch), expected)
+
+    def test_square_brackets_are_accepted_in_an_entry(self):
+        result = run("-", stdin=handoff(files="  modify: ['a/[id]/page.tsx']"))
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
 
     def test_files_omitted(self):
         text = handoff().replace("files:\n  modify: [src/report/cli.py]\n", "")
