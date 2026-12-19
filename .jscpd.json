@@ -1,0 +1,10 @@
+{
+  "minTokens": 15,
+  "minLines": 1,
+  "format": ["markdown"],
+  "pattern": "**/{SKILL.md,references/*.md}",
+  "ignorePattern": ["\\|[-:| ]*---[-:| ]*\\|", "\\]\\([^)]*\\)"],
+  "reporters": ["console-full"],
+  "exitCode": 1,
+  "noTips": true
+}

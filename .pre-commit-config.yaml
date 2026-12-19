@@ -1,0 +1,77 @@
+# Every check's tool version is pinned in this file. Run them with `make lint`.
+
+default_language_version:
+  node: "26.15.0"
+
+repos:
+  - repo: https://github.com/DavidAnson/markdownlint-cli2
+    rev: v0.24.2
+    hooks:
+      - id: markdownlint-cli2
+
+  # Vale's own hook compiles from source, so run its prebuilt image instead.
+  # Rules are in .vale/: the SKILL.md word limit.
+  - repo: local
+    hooks:
+      - id: vale
+        name: vale
+        language: docker_image
+        entry: jdkato/vale:v3.31.0
+        files: '^[^/]+/(SKILL\.md|references/.+\.md)$'
+
+  - repo: local
+    hooks:
+      - id: banned-text
+        name: banned text
+        language: pygrep
+        entry: '(?i)<!--|example\s+file\s+only'
+        files: '^[^/]+/(SKILL\.md|references/.+\.md)$'
+
+  # No linter checks that a file is mentioned in docs, so this is a small make target.
+  - repo: local
+    hooks:
+      - id: scripts-named
+        name: scripts named in docs
+        language: system
+        entry: make check-scripts-named
+        pass_filenames: false
+        always_run: true
+
+  # lychee's own hooks don't fit: `lychee` runs an installer from an unpinned
+  # branch, and `lychee-docker` at rev lychee-v0.24.2 pulls the 0.23.0 image.
+  - repo: local
+    hooks:
+      - id: lychee
+        name: lychee
+        language: docker_image
+        entry: lycheeverse/lychee:0.24.2
+        types: [markdown]
+
+  # jscpd compares files with each other, so it finds its own files
+  # (see .jscpd.json) instead of getting them from pre-commit.
+  - repo: https://github.com/kucherenko/jscpd
+    rev: v5.4.3
+    hooks:
+      - id: jscpd
+        files: '^[^/]+/(SKILL\.md|references/.+\.md)$'
+        pass_filenames: false
+
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.11.0.1
+    hooks:
+      - id: shellcheck
+
+  - repo: https://github.com/maxwinterstein/shfmt-py
+    rev: v4.3.0
+    hooks:
+      - id: shfmt
+        args: [--diff, --indent=2, --space-redirects]
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7
+    hooks:
+      - id: ruff-check
+        types_or: [python, pyi]
+      - id: ruff-format
+        types_or: [python, pyi]
+        args: [--check, --diff]
