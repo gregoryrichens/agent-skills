@@ -39,7 +39,12 @@ def split_document(text):
         return None, text, 0, "no frontmatter: expected a line containing only ---"
     start = fences[0] + 1
     if len(fences) < 2:
-        return None, "\n".join(lines[start:]), 0, "unterminated frontmatter: expected a closing --- line"
+        return (
+            None,
+            "\n".join(lines[start:]),
+            0,
+            "unterminated frontmatter: expected a closing --- line",
+        )
     end = fences[1]
     return "\n".join(lines[start:end]), "\n".join(lines[end + 1 :]), start + 1, None
 
@@ -82,13 +87,18 @@ def worktree_root(cwd):
     """The top of the git worktree that contains cwd, with symlinks resolved."""
     try:
         result = subprocess.run(
-            ["git", "-C", cwd, "rev-parse", "--show-toplevel"], capture_output=True, timeout=10
+            ["git", "-C", cwd, "rev-parse", "--show-toplevel"],
+            capture_output=True,
+            check=False,
+            timeout=10,
         )
     except (OSError, subprocess.SubprocessError) as e:
         raise HandoffError(f"can't run git to find the worktree root: {e}") from e
     root = os.fsdecode(result.stdout).rstrip("\n")
     if result.returncode != 0 or not root:
-        raise HandoffError(f"{cwd} is not inside a git worktree, so there is no HANDOFF.md to check against")
+        raise HandoffError(
+            f"{cwd} is not inside a git worktree, so there is no HANDOFF.md to check against"
+        )
     return os.path.realpath(root)
 
 

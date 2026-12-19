@@ -31,9 +31,25 @@ cases = json.load(sys.stdin)
 def library(body, cases):
     """Run `body` with the library imported as `handoff` and the cases as `cases`; return its JSON output."""
     result = subprocess.run(
-        ["uv", "run", "--no-project", "--python", ">=3.13", "--with", PIN, "python", "-I", "-c",
-         PROGRAM.format(body=body), str(LIB)],
-        input=json.dumps(cases), capture_output=True, text=True, timeout=120,
+        [
+            "uv",
+            "run",
+            "--no-project",
+            "--python",
+            ">=3.13",
+            "--with",
+            PIN,
+            "python",
+            "-I",
+            "-c",
+            PROGRAM.format(body=body),
+            str(LIB),
+        ],
+        input=json.dumps(cases),
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=120,
     )
     if result.returncode != 0:
         raise AssertionError(result.stderr)
@@ -49,47 +65,80 @@ class MatchesTest(unittest.TestCase):
     def check(self, covered, not_covered):
         cases = [[e, p] for e, p in covered + not_covered]
         results = match_all(cases)
-        for (entry, path), result in zip(cases, results):
+        for (entry, path), result in zip(cases, results, strict=False):
             with self.subTest(entry=entry, path=path):
                 self.assertEqual(result, [entry, path] in [list(c) for c in covered])
 
     def test_file(self):
-        self.check([("LICENSE", "LICENSE"), ("src/app.py", "src/app.py")],
-                   [("LICENSE", "LICENSE.old"), ("LICENSE", "src/LICENSE"), ("src/app.py", "app.py")])
+        self.check(
+            [("LICENSE", "LICENSE"), ("src/app.py", "src/app.py")],
+            [("LICENSE", "LICENSE.old"), ("LICENSE", "src/LICENSE"), ("src/app.py", "app.py")],
+        )
 
     def test_plain_name_is_a_directory_too(self):
-        self.check([("vendor", "vendor/a.py"), ("vendor", "vendor/deep/a.py"), ("vendor", "vendor")],
-                   [("vendor", "vendored/a.py"), ("vendor", "src/vendor/a.py"), ("vendor/lib", "vendor")])
+        self.check(
+            [("vendor", "vendor/a.py"), ("vendor", "vendor/deep/a.py"), ("vendor", "vendor")],
+            [("vendor", "vendored/a.py"), ("vendor", "src/vendor/a.py"), ("vendor/lib", "vendor")],
+        )
 
     def test_trailing_slash(self):
-        self.check([("vendor/", "vendor/a.py"), ("vendor/", "vendor/x/y.py"), ("vendor/", "vendor")],
-                   [("vendor/", "vendor.py"), ("vendor/", "other/vendor/a.py")])
+        self.check(
+            [("vendor/", "vendor/a.py"), ("vendor/", "vendor/x/y.py"), ("vendor/", "vendor")],
+            [("vendor/", "vendor.py"), ("vendor/", "other/vendor/a.py")],
+        )
 
     def test_trailing_slash_on_a_name_with_a_wildcard(self):
         self.check([("v*/", "vendor/a.py"), ("v*/", "v/a.py")], [("v*/", "x/a.py")])
 
     def test_star(self):
-        self.check([("config/*.yaml", "config/prod.yaml"), ("*.lock", "uv.lock"), ("a*", "a"), ("a*", "abc")],
-                   [("config/*.yaml", "config/nested/prod.yaml"), ("config/*.yaml", "config/prod.yml"),
-                    ("*.lock", "a/uv.lock"), ("a*", "ba")])
+        self.check(
+            [
+                ("config/*.yaml", "config/prod.yaml"),
+                ("*.lock", "uv.lock"),
+                ("a*", "a"),
+                ("a*", "abc"),
+            ],
+            [
+                ("config/*.yaml", "config/nested/prod.yaml"),
+                ("config/*.yaml", "config/prod.yml"),
+                ("*.lock", "a/uv.lock"),
+                ("a*", "ba"),
+            ],
+        )
 
     def test_star_matches_a_dotfile(self):
         self.check([("*", ".env"), ("src/*", "src/.hidden")], [])
 
     def test_question_mark(self):
-        self.check([("a?.py", "ab.py"), ("?", "x")], [("a?.py", "a.py"), ("a?.py", "abc.py"), ("?", "xy")])
+        self.check(
+            [("a?.py", "ab.py"), ("?", "x")], [("a?.py", "a.py"), ("a?.py", "abc.py"), ("?", "xy")]
+        )
 
     def test_double_star(self):
         self.check(
-            [("**/*.lock", "uv.lock"), ("**/*.lock", "a/b/uv.lock"), ("a/**/c.py", "a/c.py"),
-             ("a/**/c.py", "a/b/b/c.py"), ("**", "anything/at/all"), ("a/**", "a"), ("a/**", "a/b/c"),
-             ("a/**/**", "a")],
+            [
+                ("**/*.lock", "uv.lock"),
+                ("**/*.lock", "a/b/uv.lock"),
+                ("a/**/c.py", "a/c.py"),
+                ("a/**/c.py", "a/b/b/c.py"),
+                ("**", "anything/at/all"),
+                ("a/**", "a"),
+                ("a/**", "a/b/c"),
+                ("a/**/**", "a"),
+            ],
             [("**/*.lock", "uv.locks"), ("a/**/c.py", "x/a/c.py"), ("a/**", "b/a")],
         )
 
     def test_wildcard_characters_in_the_real_path_are_literal(self):
         self.check(
-            [("a*b", "a*b"), ("a?b", "a?b"), ("star*", "star*"), ("*", "*"), ("dir/", "dir/*"), ("dir", "dir/?")],
+            [
+                ("a*b", "a*b"),
+                ("a?b", "a?b"),
+                ("star*", "star*"),
+                ("*", "*"),
+                ("dir/", "dir/*"),
+                ("dir", "dir/?"),
+            ],
             [("a", "a*b"), ("lit*", "li"), ("dir/x", "dir/*"), ("x*", "*x")],
         )
 
@@ -99,11 +148,15 @@ class MatchesTest(unittest.TestCase):
         self.check([("a*", "a*")], [("a", "a*")])
 
     def test_square_brackets_are_a_character_class(self):
-        self.check([("LICEN[SC]E", "LICENSE"), ("a/[id]/page.tsx", "a/i/page.tsx"), ("[!a]x", "bx")],
-                   [("LICEN[SC]E", "LICENXE"), ("a/[id]/page.tsx", "a/[id]/page.tsx"), ("[!a]x", "ax")])
+        self.check(
+            [("LICEN[SC]E", "LICENSE"), ("a/[id]/page.tsx", "a/i/page.tsx"), ("[!a]x", "bx")],
+            [("LICEN[SC]E", "LICENXE"), ("a/[id]/page.tsx", "a/[id]/page.tsx"), ("[!a]x", "ax")],
+        )
 
     def test_path_is_normalised(self):
-        self.check([("src/a.py", "./src//a.py"), ("src/", "src/./a.py")], [("src/a.py", "src/b.py")])
+        self.check(
+            [("src/a.py", "./src//a.py"), ("src/", "src/./a.py")], [("src/a.py", "src/b.py")]
+        )
 
     def test_case_matters(self):
         self.check([("LICENSE", "LICENSE")], [("LICENSE", "license")])
@@ -114,12 +167,24 @@ class PathProblemTest(unittest.TestCase):
         return library("print(json.dumps([handoff.path_problem(p) for p in cases]))", paths)
 
     def test_good_entries(self):
-        paths = ["a", "a/b/", "a/*.py", "**/*.lock", "a?", "a/[id]/page.tsx", "naïve.txt", ".env", "a..b"]
+        paths = [
+            "a",
+            "a/b/",
+            "a/*.py",
+            "**/*.lock",
+            "a?",
+            "a/[id]/page.tsx",
+            "naïve.txt",
+            ".env",
+            "a..b",
+        ]
         self.assertEqual(self.problems(paths), [None] * len(paths))
 
     def test_not_relative(self):
         paths = ["/a", "~/a", "\\a", "C:/a", "c:\\a"]
-        self.assertEqual(self.problems(paths), ["path must be relative to the repo root"] * len(paths))
+        self.assertEqual(
+            self.problems(paths), ["path must be relative to the repo root"] * len(paths)
+        )
 
     def test_dot_dot(self):
         paths = ["../a", "a/../b", "a\\..\\b"]
@@ -167,7 +232,9 @@ class FrontmatterTest(unittest.TestCase):
 
 class LoadYamlTest(unittest.TestCase):
     def load(self, texts):
-        return library("print(json.dumps([handoff.load_yaml(t, 10) for t in cases], default=str))", texts)
+        return library(
+            "print(json.dumps([handoff.load_yaml(t, 10) for t in cases], default=str))", texts
+        )
 
     def test_loads_a_mapping(self):
         [(data, problem)] = self.load(["a: 1\nb: [x, y]\nc:\n  d: true\n"])
@@ -197,7 +264,9 @@ class LoadYamlTest(unittest.TestCase):
         self.assertIn("could not determine a constructor", problem)
 
     def test_self_referencing_anchor_does_not_crash(self):
-        result = library("print(json.dumps([handoff.load_yaml(t)[1] for t in cases]))", ["a: &x [*x]\n"])
+        result = library(
+            "print(json.dumps([handoff.load_yaml(t)[1] for t in cases]))", ["a: &x [*x]\n"]
+        )
         self.assertEqual(result, [None])
 
     def test_empty_text_is_none(self):
@@ -225,7 +294,9 @@ print(json.dumps(out))
         return library(body, files)
 
     def test_reads_the_frontmatter(self):
-        [(kind, data)] = self.read(["Use the scotty skill.\n---\nbranch: x\nfiles:\n  modify: [a]\n---\n## Goal\n"])
+        [(kind, data)] = self.read(
+            ["Use the scotty skill.\n---\nbranch: x\nfiles:\n  modify: [a]\n---\n## Goal\n"]
+        )
         self.assertEqual((kind, data), ("ok", {"branch": "x", "files": {"modify": ["a"]}}))
 
     def test_crlf_line_endings(self):
@@ -243,7 +314,7 @@ print(json.dumps(out))
             "---\nfiles:\n  do_not_touch: [LICENSE]\n  do_not_touch: []\n---\n": 'found duplicate key "do_not_touch"',
         }
         results = self.read(list(cases))
-        for (content, expected), (kind, message) in zip(cases.items(), results):
+        for (content, expected), (kind, message) in zip(cases.items(), results, strict=False):
             with self.subTest(content=content):
                 self.assertEqual(kind, "error")
                 self.assertIn(expected, message)
@@ -268,7 +339,13 @@ print(json.dumps(out))
         return library(body, cases)
 
     def test_lists_the_entries(self):
-        result = self.entries([[{"files": {"modify": ["a", "b/"]}}, "modify"], [{}, "modify"], [{"files": {}}, "create"]])
+        result = self.entries(
+            [
+                [{"files": {"modify": ["a", "b/"]}}, "modify"],
+                [{}, "modify"],
+                [{"files": {}}, "create"],
+            ]
+        )
         self.assertEqual(result, [["ok", ["a", "b/"]], ["ok", []], ["ok", []]])
 
     def test_refuses_what_it_cannot_use(self):
@@ -280,7 +357,7 @@ print(json.dumps(out))
             [{"files": {"modify": ["/etc"]}}, "modify"],
             [{"files": {"modify": ["../up"]}}, "modify"],
         ]
-        for case, (kind, _) in zip(cases, self.entries(cases)):
+        for case, (kind, _) in zip(cases, self.entries(cases), strict=False):
             with self.subTest(case=case):
                 self.assertEqual(kind, "error")
 
@@ -314,7 +391,10 @@ class ScriptHeaderTest(unittest.TestCase):
     def test_scripts_find_the_library_from_their_resolved_path(self):
         for script in SCRIPTS:
             with self.subTest(script=script.name):
-                self.assertIn('Path(__file__).resolve().parents[2] / "lib"', script.read_text(encoding="utf-8"))
+                self.assertIn(
+                    'Path(__file__).resolve().parents[2] / "lib"',
+                    script.read_text(encoding="utf-8"),
+                )
 
 
 if __name__ == "__main__":

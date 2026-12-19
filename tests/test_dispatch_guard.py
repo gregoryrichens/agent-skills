@@ -19,8 +19,13 @@ class DispatchGuardTest(unittest.TestCase):
         environment = {k: v for k, v in os.environ.items() if k != "DISPATCH_GUARD_VALIDATOR"}
         environment.update(env)
         return subprocess.run(
-            [str(GUARD)], input=stdin, env=environment,
-            capture_output=True, text=True, timeout=120,
+            [str(GUARD)],
+            input=stdin,
+            env=environment,
+            capture_output=True,
+            check=False,
+            text=True,
+            timeout=120,
         )
 
     def dispatch(self, task, **env):
@@ -84,9 +89,14 @@ class DispatchGuardTest(unittest.TestCase):
 
     def test_missing_or_unusable_task_is_blocked(self):
         payloads = (
-            {}, [], {"tool_input": {}}, {"tool_input": "text"},
-            {"tool_input": {"task": None}}, {"tool_input": {"task": 7}},
-            {"tool_input": {"task": ""}}, {"tool_input": {"task": " \n "}},
+            {},
+            [],
+            {"tool_input": {}},
+            {"tool_input": "text"},
+            {"tool_input": {"task": None}},
+            {"tool_input": {"task": 7}},
+            {"tool_input": {"task": ""}},
+            {"tool_input": {"task": " \n "}},
         )
         for payload in payloads:
             with self.subTest(payload=payload):

@@ -121,7 +121,7 @@ The source doc names about eight more roles. Each is covered by the roster and a
 | `agents/HOOKS.md` | Each hook, what it enforces, and how to port it. Hooks are built for Claude Code first. Codex CLI and Antigravity have `PreToolUse` and Gemini CLI has `BeforeTool`; all can block a call, so each hook's script is reused and only the config differs. T3 runs the real CLIs, so each CLI's own hooks apply. |
 | `evals/` | `tasks/<name>/` (fixture repo, handoff, scoring script), `run.py`, `coverage.yaml` (skill section → eval task), `results/` |
 | `tests/` | Tests for every script; sample handoffs; an end-to-end run on a sample app |
-| `.github/workflows/check.yml` | `check-skills`, the validators on the samples, shellcheck, prose lint, tests |
+| `.github/workflows/lint-and-test.yml` | `check-skills`, the validators on the samples, shellcheck, prose lint, tests |
 
 `check-skills` fails on: an HTML comment or "example file only" in a skill; a skill missing from the README table; a script that its skill does not name; a paragraph repeated in two skills; a skill over the word limit; a folder name that differs from `name:`.
 

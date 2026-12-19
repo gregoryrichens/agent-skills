@@ -1,3 +1,5 @@
+# Incremental delivery
+
 When designing build plans for applications or features, you will use an incremental approach.
 
 The goal is to build the minimum viable version of a feature first, and then add robustness (security, auth, clean code, edge cases, scale considerations) and new features. Features should be added in order of priority. A helpful analogy is first to build a walking skeleton, and then add muscle, sinew, organs, etc. which enable the "being" to perform functions other than walking (running, talking, etc.).
