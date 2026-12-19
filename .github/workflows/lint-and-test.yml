@@ -1,4 +1,4 @@
-name: check
+name: Lint and test
 
 on:
   pull_request:
@@ -9,7 +9,8 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  lint:
+    name: Lint
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -17,4 +18,17 @@ jobs:
           persist-credentials: false
       - name: Install the pinned pre-commit
         run: pipx install pre-commit==4.7.0
-      - run: make lint test
+      - name: Run every linter
+        run: make lint
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned uv, which runs the scripts under test
+        run: pipx install uv==0.13.13
+      - name: Run the unit tests
+        run: make test
