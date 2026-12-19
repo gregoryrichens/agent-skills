@@ -65,7 +65,12 @@ class WorktreeTest(unittest.TestCase):
 
     def run_guard(self, stdin):
         return subprocess.run(
-            [str(GUARD)], input=stdin, capture_output=True, text=True, timeout=120,
+            [str(GUARD)],
+            input=stdin,
+            capture_output=True,
+            check=False,
+            text=True,
+            timeout=120,
         )
 
     def edit(self, path, tool="Edit", key="file_path", cwd=None):
@@ -104,7 +109,9 @@ class NoHandoffTest(WorktreeTest):
 
 class DoNotTouchTest(WorktreeTest):
     def assert_matches(self, path, entry):
-        self.assert_blocked(self.edit(self.root / path), f"matches the do_not_touch entry '{entry}'")
+        self.assert_blocked(
+            self.edit(self.root / path), f"matches the do_not_touch entry '{entry}'"
+        )
 
     def test_file(self):
         self.assert_matches("LICENSE", "LICENSE")
@@ -136,7 +143,9 @@ class DoNotTouchTest(WorktreeTest):
                 self.assert_blocked(self.edit(self.root / "LICENSE", tool=tool), "'LICENSE'")
 
     def test_notebook_path(self):
-        result = self.edit(self.root / "vendor" / "a.ipynb", tool="NotebookEdit", key="notebook_path")
+        result = self.edit(
+            self.root / "vendor" / "a.ipynb", tool="NotebookEdit", key="notebook_path"
+        )
         self.assert_blocked(result, "'vendor/'")
 
     def test_relative_target(self):
@@ -219,9 +228,15 @@ class FailClosedTest(WorktreeTest):
     def test_unusable_hook_input(self):
         cwd = str(self.root)
         payloads = (
-            [], {}, {"cwd": cwd}, {"cwd": cwd, "tool_input": "text"}, {"cwd": cwd, "tool_input": {}},
-            {"cwd": cwd, "tool_input": {"file_path": 7}}, {"cwd": cwd, "tool_input": {"file_path": ""}},
-            {"tool_input": {"file_path": "a"}}, {"cwd": None, "tool_input": {"file_path": "a"}},
+            [],
+            {},
+            {"cwd": cwd},
+            {"cwd": cwd, "tool_input": "text"},
+            {"cwd": cwd, "tool_input": {}},
+            {"cwd": cwd, "tool_input": {"file_path": 7}},
+            {"cwd": cwd, "tool_input": {"file_path": ""}},
+            {"tool_input": {"file_path": "a"}},
+            {"cwd": None, "tool_input": {"file_path": "a"}},
             {"cwd": "relative", "tool_input": {"file_path": "a"}},
             {"cwd": cwd, "tool_input": {"file_path": "a\0b"}},
         )
@@ -232,15 +247,23 @@ class FailClosedTest(WorktreeTest):
     def test_no_git_root(self):
         outside = self.tmp / "not-a-repo"
         outside.mkdir()
-        self.assert_blocked(self.edit(outside / "a.py", cwd=outside), "is not inside a git worktree")
+        self.assert_blocked(
+            self.edit(outside / "a.py", cwd=outside), "is not inside a git worktree"
+        )
 
     def test_cwd_that_does_not_exist(self):
-        self.assert_blocked(self.edit("a.py", cwd=self.tmp / "gone"), "is not inside a git worktree")
+        self.assert_blocked(
+            self.edit("a.py", cwd=self.tmp / "gone"), "is not inside a git worktree"
+        )
 
     def test_corrupt_handoff(self):
         contents = (
-            "", "no frontmatter\n", "---\nnever closed\n", "---\nfiles: [unclosed\n---\n",
-            "---\n- a list\n---\n", "---\nfiles: nope\n---\n",
+            "",
+            "no frontmatter\n",
+            "---\nnever closed\n",
+            "---\nfiles: [unclosed\n---\n",
+            "---\n- a list\n---\n",
+            "---\nfiles: nope\n---\n",
             "---\nfiles:\n  do_not_touch: LICENSE\n---\n",
             "---\nfiles:\n  do_not_touch: [7]\n---\n",
             "---\nfiles:\n  do_not_touch: [/LICENSE]\n---\n",
@@ -293,7 +316,12 @@ class LibraryTest(WorktreeTest):
     def run_copy(self, guard, path):
         payload = {"cwd": str(self.root), "tool_input": {"file_path": str(self.root / path)}}
         return subprocess.run(
-            [str(guard)], input=json.dumps(payload), capture_output=True, text=True, timeout=120,
+            [str(guard)],
+            input=json.dumps(payload),
+            capture_output=True,
+            check=False,
+            text=True,
+            timeout=120,
         )
 
     def test_copy_with_a_library_works(self):
@@ -313,7 +341,11 @@ class LibraryTest(WorktreeTest):
         self.assert_blocked(self.run_copy(guard, "src/app.py"), "can't load lib/handoff.py")
 
     def test_library_that_fails_to_import_blocks(self):
-        for source in ("raise RuntimeError('boom')\n", "this is not python\n", "import no_such_module_anywhere\n"):
+        for source in (
+            "raise RuntimeError('boom')\n",
+            "this is not python\n",
+            "import no_such_module_anywhere\n",
+        ):
             with self.subTest(source=source):
                 guard = self.lay_out(f"broken-{abs(hash(source))}", library=source)
                 self.assert_blocked(self.run_copy(guard, "src/app.py"), "can't load lib/handoff.py")
@@ -341,8 +373,13 @@ class HookCommandTest(WorktreeTest):
             environment["PATH"] = str(self.bin)
         payload = {"cwd": str(self.root), "tool_input": {"file_path": str(self.root / path)}}
         return subprocess.run(
-            ["/bin/sh", "-c", self.command], input=json.dumps(payload), env=environment,
-            capture_output=True, text=True, timeout=120,
+            ["/bin/sh", "-c", self.command],
+            input=json.dumps(payload),
+            env=environment,
+            capture_output=True,
+            check=False,
+            text=True,
+            timeout=120,
         )
 
     def test_allows(self):
@@ -352,15 +389,21 @@ class HookCommandTest(WorktreeTest):
         self.assert_blocked(self.run_hook(ROOT / "scotty", "LICENSE"), "'LICENSE'")
 
     def test_missing_guard(self):
-        self.assert_blocked(self.run_hook(self.tmp, "src/app.py"), "scope-guard is missing or not executable")
+        self.assert_blocked(
+            self.run_hook(self.tmp, "src/app.py"), "scope-guard is missing or not executable"
+        )
 
     def test_guard_that_is_not_executable(self):
         (self.tmp / "scripts").mkdir()
         (self.tmp / "scripts" / "scope-guard").write_text("")
-        self.assert_blocked(self.run_hook(self.tmp, "src/app.py"), "scope-guard is missing or not executable")
+        self.assert_blocked(
+            self.run_hook(self.tmp, "src/app.py"), "scope-guard is missing or not executable"
+        )
 
     def test_missing_uv(self):
-        self.assert_blocked(self.run_hook(ROOT / "scotty", "src/app.py", uv=False), "uv is not installed")
+        self.assert_blocked(
+            self.run_hook(ROOT / "scotty", "src/app.py", uv=False), "uv is not installed"
+        )
 
     def test_any_nonzero_guard_exit_blocks(self):
         (self.tmp / "scripts").mkdir()

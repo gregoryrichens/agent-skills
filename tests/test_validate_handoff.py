@@ -27,7 +27,8 @@ The report command lives in `src/report/cli.py`.
 - Keep the plain-text output unchanged.
 """
 
-BASE = """---
+BASE = (
+    """---
 id: report-json
 kind: feature
 tier: sonnet
@@ -42,7 +43,9 @@ done_checks:
   full:
     - python3 -m unittest discover -s tests
 ---
-""" + BODY
+"""
+    + BODY
+)
 
 
 def vary(*changes):
@@ -69,7 +72,11 @@ def kind(name):
     return ("kind: feature", f"kind: {name}")
 
 
-HAIKU = [("tier: sonnet", "tier: haiku"), ("Claude Sonnet 5.5", "Claude Haiku 5.5"), ("effort: medium", "effort: low")]
+HAIKU = [
+    ("tier: sonnet", "tier: haiku"),
+    ("Claude Sonnet 5.5", "Claude Haiku 5.5"),
+    ("effort: medium", "effort: low"),
+]
 MODIFY = "  modify:\n    - src/report/cli.py"
 
 VALID_HANDOFFS = {
@@ -81,10 +88,16 @@ VALID_HANDOFFS = {
     "codemod": vary(
         kind("codemod"),
         ("effort: medium", "effort: high"),
-        (MODIFY, "  create:\n    - codemods/print-to-logger/rule.yml\n    - codemods/print-to-logger/rule-test.yml"),
+        (
+            MODIFY,
+            "  create:\n    - codemods/print-to-logger/rule.yml\n    - codemods/print-to-logger/rule-test.yml",
+        ),
     ),
     "feature": vary(
-        ("files:\n", "module: report\ncross_module_reason: the flag is documented in the shared docs\nfiles:\n"),
+        (
+            "files:\n",
+            "module: report\ncross_module_reason: the flag is documented in the shared docs\nfiles:\n",
+        ),
         (
             MODIFY,
             """  create:
@@ -96,7 +109,10 @@ VALID_HANDOFFS = {
   do_not_touch:
     - src/report/html/""",
         ),
-        ("  full:\n", "  fast:\n    - python3 -m unittest tests.report.test_json_output\n  full:\n"),
+        (
+            "  full:\n",
+            "  fast:\n    - python3 -m unittest tests.report.test_json_output\n  full:\n",
+        ),
         add("base: main\nnew_dependencies: []\nmay_update_snapshots: false\nrisk: normal"),
     ),
     "fix": vary(kind("fix"), *HAIKU),
@@ -143,41 +159,62 @@ INVALID_HANDOFFS = {
     "absolute-path": vary(modify_path("/etc/hosts")),
     "blank-string": vary(("Claude Sonnet 5.5", '"   "')),
     "codemod-outside-codemods": vary(kind("codemod")),
-    "create-do-not-touch-overlap": vary((MODIFY, "  create:\n    - scotty/notes.md\n  do_not_touch:\n    - scotty/")),
+    "create-do-not-touch-overlap": vary(
+        (MODIFY, "  create:\n    - scotty/notes.md\n  do_not_touch:\n    - scotty/")
+    ),
     "create-modify-overlap": vary(
         (MODIFY, "  create:\n    - src/report/cli.py\n  modify:\n    - ./src/report/cli.py")
     ),
     "duplicate-heading": vary(
-        body("## Goal\n\nDo it.\n\n## Context\n\nOne.\n\n## Context\n\nTwo.\n\n## Constraints\n\nNone.\n")
+        body(
+            "## Goal\n\nDo it.\n\n## Context\n\nOne.\n\n## Context\n\nTwo.\n\n## Constraints\n\nNone.\n"
+        )
     ),
     "duplicate-key": vary(add("effort: high")),
     "effort-max": vary(("effort: medium", "effort: max")),
-    "empty-done-checks-full": vary(("full:\n    - python3 -m unittest discover -s tests", "full: []")),
+    "empty-done-checks-full": vary(
+        ("full:\n    - python3 -m unittest discover -s tests", "full: []")
+    ),
     "empty-goal": vary(body("## Goal\n\n## Context\n\nSome.\n\n## Constraints\n\nNone.\n")),
     "frontmatter-not-a-mapping": "---\n- id: report-json\n- kind: feature\n---\n" + BODY,
-    "headings-out-of-order": vary(body("## Goal\n\nDo it.\n\n## Constraints\n\nNone.\n\n## Context\n\nSome.\n")),
+    "headings-out-of-order": vary(
+        body("## Goal\n\nDo it.\n\n## Constraints\n\nNone.\n\n## Context\n\nSome.\n")
+    ),
     "invalid-effort": vary(("effort: medium", "effort: extreme")),
     "invalid-id": vary(("id: report-json", "id: Report_JSON")),
     "invalid-kind": vary(kind("chore")),
     "invalid-pr-url": vary(add('pr: "#42"')),
     "invalid-risk": vary(add("risk: low")),
     "invalid-tier": vary(("tier: sonnet", "tier: fable")),
-    "invalid-yaml": vary(("why: multi-file feature, no sensitive or complex core logic", "why: 'unclosed")),
+    "invalid-yaml": vary(
+        ("why: multi-file feature, no sensitive or complex core logic", "why: 'unclosed")
+    ),
     "missing-heading": vary(body("## Goal\n\nDo it.\n\n## Constraints\n\nNone.\n")),
     "missing-required-field": vary(("branch: report-json\n", "")),
-    "modify-do-not-touch-overlap": vary((MODIFY, MODIFY + '\n  do_not_touch:\n    - "src/**/*.py"')),
+    "modify-do-not-touch-overlap": vary(
+        (MODIFY, MODIFY + '\n  do_not_touch:\n    - "src/**/*.py"')
+    ),
     "multiline-why": vary(
-        ("why: multi-file feature, no sensitive or complex core logic", "why: |-\n  multi-file feature\n  and also a second line")
+        (
+            "why: multi-file feature, no sensitive or complex core logic",
+            "why: |-\n  multi-file feature\n  and also a second line",
+        )
     ),
     "no-files": vary((MODIFY, "  do_not_touch:\n    - README.md")),
     "no-frontmatter": "## Goal\n\nDo it.\n\n## Context\n\n## Constraints\n",
-    "not-utf8": BASE.encode().replace(b"multi-file feature, no sensitive or complex core logic", b"caf\xe9"),
+    "not-utf8": BASE.encode().replace(
+        b"multi-file feature, no sensitive or complex core logic", b"caf\xe9"
+    ),
     "parent-dir-in-path": vary(modify_path("src/../../secrets.txt")),
     "path-is-repo-root": vary(modify_path("./")),
-    "unknown-done-checks-field": vary(("python3 -m unittest discover -s tests", "make test\n  slow:\n    - make e2e")),
+    "unknown-done-checks-field": vary(
+        ("python3 -m unittest discover -s tests", "make test\n  slow:\n    - make e2e")
+    ),
     "unknown-field": vary(add("priority: urgent")),
     "unknown-files-field": vary((MODIFY, MODIFY + "\n  delete:\n    - src/report/old.py")),
-    "unterminated-frontmatter": vary(("---\n" + BODY, "\n## Goal\n\nDo it.\n\n## Context\n\n## Constraints\n")),
+    "unterminated-frontmatter": vary(
+        ("---\n" + BODY, "\n## Goal\n\nDo it.\n\n## Context\n\n## Constraints\n")
+    ),
     "wrong-type": vary(add("may_update_snapshots: sometimes")),
 }
 
@@ -257,7 +294,12 @@ EXPECTED_WITH_MODULES = {
 
 def run(*args, stdin=None, cwd=ROOT):
     return subprocess.run(
-        [str(SCRIPT), *map(str, args)], input=stdin, cwd=cwd, capture_output=True, text=True
+        [str(SCRIPT), *map(str, args)],
+        input=stdin,
+        cwd=cwd,
+        capture_output=True,
+        check=False,
+        text=True,
     )
 
 
@@ -322,7 +364,9 @@ class Fixtures(unittest.TestCase):
 
     def test_every_invalid_fixture_has_an_expectation(self):
         self.assertEqual({path.stem for path in INVALID.glob("*.md")}, set(EXPECTED))
-        self.assertEqual({path.stem for path in MODULE_FIXTURES.glob("*.md")}, set(EXPECTED_WITH_MODULES))
+        self.assertEqual(
+            {path.stem for path in MODULE_FIXTURES.glob("*.md")}, set(EXPECTED_WITH_MODULES)
+        )
 
     def test_invalid(self):
         for name, message in EXPECTED.items():
@@ -375,7 +419,9 @@ class Inputs(unittest.TestCase):
         self.assertEqual((result.returncode, result.stderr), (0, ""))
 
     def test_reports_every_error(self):
-        text = handoff(files="  modify: [/etc/hosts, ../up]", kind="chore", extra="risk: low\npriority: urgent")
+        text = handoff(
+            files="  modify: [/etc/hosts, ../up]", kind="chore", extra="risk: low\npriority: urgent"
+        )
         text = text.replace("Do the thing.", "").replace("## Constraints", "")
         result = run("-", stdin=text)
         self.assertEqual(result.returncode, 1)
@@ -517,11 +563,14 @@ class Modules(unittest.TestCase):
             (Path(tmp) / "modules.yaml").write_text(MODULES_YAML.read_text())
             result = run("-", stdin=self.outside, cwd=tmp)
         self.assertEqual(
-            (result.returncode, result.stderr), (1, f"-: {EXPECTED_WITH_MODULES['outside-module']}\n")
+            (result.returncode, result.stderr),
+            (1, f"-: {EXPECTED_WITH_MODULES['outside-module']}\n"),
         )
 
     def test_cross_module_reason_allows_outside_files(self):
-        text = self.outside.replace("module: report", "module: report\ncross_module_reason: shared type")
+        text = self.outside.replace(
+            "module: report", "module: report\ncross_module_reason: shared type"
+        )
         result = run("--modules", MODULES_YAML, "-", stdin=text)
         self.assertEqual((result.returncode, result.stderr), (0, ""))
 
@@ -539,8 +588,10 @@ class Modules(unittest.TestCase):
             result.stderr.splitlines(),
             [
                 '-: files.create[0]: "docs/a.md" is outside module "report" (src/report); set cross_module_reason',
-                '-: files.modify[1]: "src/reporting/b.py" is outside module "report" (src/report); '
-                "set cross_module_reason",
+                (
+                    '-: files.modify[1]: "src/reporting/b.py" is outside module "report" (src/report); '
+                    "set cross_module_reason"
+                ),
             ],
         )
 
