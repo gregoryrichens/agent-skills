@@ -116,6 +116,7 @@ The source doc names about eight more roles. Each is covered by the roster and a
 | Path | Content |
 | --- | --- |
 | Schemas, in the owner's folder | `margaret-hamilton/`: `handoff.schema.json`, `tracker.schema.json`, `models.yaml`. `scotty/`: `report.schema.json`. `code-reviewer/`: `review.schema.json`. |
+| `lib/` | Code two skills need, imported through the script's resolved path. Today `handoff.py`: frontmatter reading and path matching, used by `validate-handoff`, `scope-guard` and `check-scope` |
 | `scripts/` (top level) | `check-skills`, `install.sh` (replaces the README shell loops; checks that required tools exist) |
 | `agents/HOOKS.md` | Each hook, what it enforces, and how to port it. Hooks are built for Claude Code first. Codex CLI and Antigravity have `PreToolUse` and Gemini CLI has `BeforeTool`; all can block a call, so each hook's script is reused and only the config differs. T3 runs the real CLIs, so each CLI's own hooks apply. |
 | `evals/` | `tasks/<name>/` (fixture repo, handoff, scoring script), `run.py`, `coverage.yaml` (skill section → eval task), `results/` |
@@ -263,7 +264,7 @@ Each phase works without the next.
 ## 6. Open decisions for you
 
 1. **Standards location.** Decided: a separate repo, created when the first project needs shared configs.
-2. **How skills reach shared files.** Decided: each shared file lives in the folder of the skill that owns it. Solve a file two skills truly need when it appears.
+2. **How skills reach shared files.** Decided: each shared file lives in the folder of the skill that owns it. Code that two skills need lives in the top-level `lib/` (today `lib/handoff.py`: reading a handoff and matching paths against it). A script imports it through its own resolved path, `Path(__file__).resolve().parents[2] / "lib"`, which follows a symlinked install back into the repo. Skills are therefore installed by symlink from a clone, never copied one folder at a time.
 3. **Dispatch as a script.** Decided: no script. A Claude `PreToolUse` hook on `delegate_task` runs `validate-handoff`.
 4. **Where run records and metrics live.** Decided: a separate store with a lightweight dashboard, in its own repo or tool. Not part of this plan.
 5. **The auditor.** Decided: named christian-wolff. You start the weekly audit by hand; no scheduled run.
