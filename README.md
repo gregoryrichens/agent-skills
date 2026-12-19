@@ -102,14 +102,14 @@ To update, run `git pull` inside the repo folder. The symlinks pick up changes s
 
 ## Checks
 
-Run these inside the sandbox. They need `pre-commit` and Docker.
+Run these inside the sandbox. They need `pre-commit`.
 
 ```bash
 make lint  # Markdown, links, copied paragraphs, word limits, shell and Python
 make test  # unit tests in tests/, if there are any
 ```
 
-Tool versions, including the one for `pre-commit`, are pinned in `.pre-commit-config.yaml`.
+Vale and lychee need Docker. Tool versions are pinned in `.pre-commit-config.yaml`.
 
 ## Conventions
 

@@ -1,12 +1,7 @@
 .PHONY: lint test check-scripts-named
 
-# Runs both, even if the first fails, so one run shows every problem.
-# Calls `make`, not $(MAKE): make executes lines containing $(MAKE) even with -n.
 lint:
-	@rc=0; \
-	pre-commit run --all-files || rc=1; \
-	make --no-print-directory check-scripts-named || rc=1; \
-	exit $$rc
+	@pre-commit run --all-files
 
 # Hand-written because no linter checks that a file is mentioned in docs.
 check-scripts-named:
@@ -16,4 +11,4 @@ check-scripts-named:
 	done; exit $$rc; }
 
 test:
-	@if [ -d tests ]; then python3 -m unittest discover -s tests; else echo "No tests/ directory, nothing to run."; fi
+	@python3 -m unittest discover -s tests

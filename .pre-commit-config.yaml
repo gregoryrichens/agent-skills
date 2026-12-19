@@ -1,8 +1,4 @@
 # Every check's tool version is pinned in this file. Run them with `make lint`.
-#
-# minimum_pre_commit_version is also the version of pre-commit itself that CI
-# installs, so bump it like any other pin.
-minimum_pre_commit_version: "4.7.0"
 
 default_language_version:
   node: "26.15.0"
@@ -14,7 +10,7 @@ repos:
       - id: markdownlint-cli2
 
   # Vale's own hook compiles from source, so run its prebuilt image instead.
-  # Rules are in .vale/: banned text, and the SKILL.md word limit.
+  # Rules are in .vale/: the SKILL.md word limit.
   - repo: local
     hooks:
       - id: vale
@@ -22,6 +18,24 @@ repos:
         language: docker_image
         entry: jdkato/vale:v3.31.0
         files: '^[^/]+/(SKILL\.md|references/.+\.md)$'
+
+  - repo: local
+    hooks:
+      - id: banned-text
+        name: banned text
+        language: pygrep
+        entry: '(?i)<!--|example\s+file\s+only'
+        files: '^[^/]+/(SKILL\.md|references/.+\.md)$'
+
+  # No linter checks that a file is mentioned in docs, so this is a small make target.
+  - repo: local
+    hooks:
+      - id: scripts-named
+        name: scripts named in docs
+        language: system
+        entry: make check-scripts-named
+        pass_filenames: false
+        always_run: true
 
   # lychee's own hooks don't fit: `lychee` runs an installer from an unpinned
   # branch, and `lychee-docker` at rev lychee-v0.24.2 pulls the 0.23.0 image.
