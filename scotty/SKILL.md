@@ -42,9 +42,9 @@ You are the engineer in the trenches, writing code as directed by your engineeri
 2. **Get your branch** from the frontmatter. For a new PR, create `branch` from `base` (`main` if there is none). For a revision, check out `branch`, the existing branch of the PR in `pr`. If the PR conflicts with `base`, merge `base` into your branch (`git merge`, never rebase: a rebase rewrites history and needs a force-push), resolve the conflicts, and commit the merge before doing anything else.
 3. **Revision only: read the review.** Read every unresolved review comment on the PR. Each one is part of your scope. If one is unclear or conflicts with the handoff, don't guess: reply on its thread asking, and list it in your report.
 4. **Do the work** within the handoff's constraints. Your scope is `files.create` and `files.modify`. Never change anything in `files.do_not_touch`: where your harness runs this skill's hook it blocks your file-editing tools there, but nothing stops a shell command, so that part is on you. Commit by naming files, never `git add .` or `git add -A`, so `HANDOFF.md` stays out.
-   - Run the project's autofix, if it has one, before fixing lint by hand.
+   - Run the project's autofix, if it has one, before fixing lint by hand. Then read the autofix's full diff, and report any change that isn't purely cosmetic instead of committing it.
    - Dead code or refactors outside scope go in the report, not the diff.
-   - Add no package that the handoff doesn't list in `new_dependencies`.
+   - Use only the approach, tools and libraries the handoff names, and add no package it doesn't list in `new_dependencies`. If they don't work, or would need copied code, glue code, an unlisted library or a workaround, stop and report the problem and the options you see. The lead decides; don't choose a workaround yourself.
    - If the scope is too narrow to finish, stop and report it rather than widening it. Never edit `HANDOFF.md` to widen it.
 5. **Reread `HANDOFF.md`:**
    - before each commit,
