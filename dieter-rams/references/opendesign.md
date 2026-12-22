@@ -10,10 +10,10 @@ How the design agent uses [OpenDesign](https://github.com/nexu-io/open-design) t
 | 1 Install | Works from source, in the sandbox, outside the repo. |
 | 2 Connect the agent | Works over MCP (stdio), per session, with no global config change. Design-system install, preview capture and project publishing need the CLI, the HTTP API or files. |
 | 3 Design system | Works. A user design system must be copied in and published, not symlinked. |
-| 4 Draft | Works. Source-level checks pass. Visual checks are **unverified**: no screenshot is possible in the sandbox. |
+| 4 Draft | Works. Source-level checks pass. The exported HTML was captured at 1280 and 390 px in the Playwright container and checked by eye: desktop matches the guide, and the 390 px layout clips the status column. |
 | 5 Edit and persist | Works. Both edits persist across a fresh session and a daemon restart. Earlier revisions remain and can be restored. |
-| 6 Unattended use | Inspection works with only the daemon running. Preview capture does not work (desktop runtime only). |
-| 7 Desktop access | Server runs on `0.0.0.0` with token auth. The desktop browser check is **pending owner verification**. |
+| 6 Unattended use | Inspection and HTML export work with only the daemon running. `od export` cannot make images, so screenshots come from the exported HTML, rendered in Microsoft's Playwright Docker image with networking off. Works. Anything that renders only live in OpenDesign stays **unverified**. |
+| 7 Desktop access | Server runs on `0.0.0.0` with token auth for non-loopback requests. Loopback requests skip the token. Whether the desktop browser is asked to sign in is **unverified**. The desktop check is **pending owner verification**. |
 
 ## Version and layout
 
@@ -27,6 +27,8 @@ How the design agent uses [OpenDesign](https://github.com/nexu-io/open-design) t
 | `~/opendesign-runtime` | Node, `env.sh`, `start.sh`, `stop.sh`, the pid file and `daemon.log` |
 | `~/opendesign-data` | Daemon data: projects, design systems, SQLite, file revisions |
 | `~/opendesign-secrets/od.env` | The API token (mode 600, directory mode 700) |
+
+Screenshots use a Docker image, not anything installed in the sandbox: `mcr.microsoft.com/playwright:v1.60.0-noble`, pinned below by digest. The tag matches the `playwright@1.60.0` that this OpenDesign version ships.
 
 ## Step 0: inventory
 
@@ -103,7 +105,7 @@ What goes through MCP, and what does not:
 | Comments | CLI: `od comment list\|create\|update\|status\|delete` |
 | Export HTML | CLI: `od export <file> --project <id> --format html --out <path>` |
 | Lint an artifact | CLI: `od lint <file.html> --json` (no model call) |
-| Screenshot, PDF, image export | Not available here (step 6) |
+| Screenshot, PDF, image export | Not through OpenDesign (`od export` makes only HTML here). Render the exported HTML in the Playwright container (step 6). |
 | `start_run`, `collect_brief`, `list_agents` | Make OpenDesign launch its own agent. Not used and **unverified**. The design agent writes files itself. |
 
 `get_active_context` only works while someone has a project open in the OpenDesign UI (it expires after about five minutes). Always pass `project` explicitly.
@@ -141,7 +143,16 @@ The agent created project `bookings-list-test` (with `designSystem: user:synthet
 
 The source-level conformance check passed: the embedded `:root` equals `tokens.css` (56 of 56), every `var()` is declared, there are no literal colours or off-scale pixel values outside `:root`, and the fonts are the two font tokens. A short script did this; it is not in the repo. Chip tints use `color-mix()` of the status tokens because the guide has no tint tokens.
 
-**Unverified: how it looks.** No screenshot could be captured (step 6), so typography, spacing and colour were checked against the guide in source only, not rendered. `od lint` found one P1 and one P2: the guide's own `0.04em` tracking on uppercase headings is below the linter's `0.06em` threshold, and a `<section>` lacks `data-od-id`. Give every top-level section a `data-od-id`, because comment mode targets elements by it.
+**Visual check (verified, exported HTML only).** The exported file was captured with the container from step 6 at 1280 px (desktop) and 390 px (narrow) wide, for the teal `v1` and the current blue revision, and the PNGs were opened and read. Chromium was 148.0.7778.0.
+
+- **Colour:** warm off-white canvas, white card with a hairline border, teal accent (blue in the current revision) on the primary button and the active filter pill only, as the guide says. The status chips are green, amber and red tints with matching text. No gradients, no second accent.
+- **Typography:** the title is large and tightly leaded, the column headings are small, uppercase and spaced, the body is smaller, and the dates and times line up in columns. The container has no Inter, so everything rendered in a fallback sans-serif. **Unverified:** the Inter letterforms, and whether weights 600 and 650 differ from regular, because the guest names and title look regular weight in the fallback. Sizes, case, tracking and alignment are verified.
+- **Spacing:** at 1280 px the content is 976 px wide inside the 1040 px container, which puts the card's left edge at 152 px (120 px of margin plus the 32 px gutter). The card has 24 px padding, the header rule starts 24 px in and the cell text 16 px beyond that. Rows are about 47 px tall, which fits the guide's 12 px vertical cell padding plus one line of text and a hairline. Measured from the pixels, not read from computed styles.
+- **Narrow (390 px):** the left and right gutters are 16 px, the title and button stay on one line and the filter pills fit. The table does not fit: the status column runs past the card's right edge and is clipped (`Confi…`, `Pendi…`), and the dates wrap onto three lines. The source check could not catch this and the guide gives no phone table rule. A draft needs a rule for narrow tables (scroll inside the card, or stack the cells) before it is approved.
+
+The export of the current revision is byte-identical to the file on disk. Anything that renders only live inside OpenDesign (its preview frame, comment mode, the editor) is **unverified**, because the container renders the exported file, not the OpenDesign UI.
+
+`od lint` found one P1 and one P2: the guide's own `0.04em` tracking on uppercase headings is below the linter's `0.06em` threshold, and a `<section>` lacks `data-od-id`. Give every top-level section a `data-od-id`, because comment mode targets elements by it.
 
 ## Step 5: edit and persist
 
@@ -155,14 +166,43 @@ Changed `New booking` to `Add booking` and `--accent` from `#0f766e` to `#0369a1
 
 Works with only the daemon running (no browser, no UI session): every MCP read and write, revision listing, `od export --format html`, `od lint` and `od comment`. If the daemon is stopped, MCP returns "cannot reach the OpenDesign daemon"; the files are still readable on disk under `~/opendesign-data/projects/<id>/`.
 
-Does not work: preview capture. `od export --format image` and `--format pdf` fail with "screenshot export is only available in the desktop runtime". A headless Chromium also cannot run in this sandbox: its system libraries (glib, nss, X11 and others) are missing, and `apt` is blocked, because `deb.debian.org` on port 80 returns 403 "Approval required". The harness's own preview browser fails for the same reason. I did not work around the block.
+`od export --format image` and `--format pdf` fail with "screenshot export is only available in the desktop runtime". Screenshots come from the exported HTML instead, rendered in Microsoft's official Playwright image, which ships Chromium and its system libraries. The sandbox pulls from `mcr.microsoft.com` with no further approval, and the container runs with networking off. The exported HTML is self-contained, so the render needs nothing from the network.
 
-Constraint and recommendation:
+Pull once, by digest (tag `v1.60.0-noble`, about 930 MB to download, 3.7 GB on disk):
 
-- Treat the saved HTML as the revisioned record. Export it per review with `od export ... --format html` (or rely on file versions) and keep the exports with their commit or date.
-- Source-level checks (token drift, undeclared variables, literal values, `od lint`) can run unattended and are verified.
-- Visual checks (does the rendering match the guide) are **unverified** from captures alone, because no capture exists. For periodic review, have a person, or a machine with a browser, render the exported HTML and keep the screenshots beside the revision.
-- Two ways to get captures in the sandbox, for the lead to choose: approve `deb.debian.org:80` (`sbx policy approval ls`) and install Chromium's libraries, or run the capture on the host from the exported HTML.
+```bash
+IMG=mcr.microsoft.com/playwright@sha256:9bd26ad900bb5e0f4dee75839e957a89ae89c2b7ab1e76050e559790e946b948
+docker pull "$IMG"
+```
+
+Export and capture, with the output folder outside the repo:
+
+```bash
+OUT=~/opendesign-work/shots && mkdir -p "$OUT"
+OD=~/opendesign/apps/daemon/bin/od.mjs    # environment as in step 0, daemon running
+node "$OD" export bookings/index.html --project bookings-list-test \
+  --format html --out "$OUT/bookings.html"
+
+CHROME=/ms-playwright/chromium-1223/chrome-linux/chrome   # folder number differs per tag
+for size in 1280x800:desktop 390x844:narrow; do
+  docker run --rm --network none -v "$OUT":/w "$IMG" "$CHROME" \
+    --headless --no-sandbox --disable-gpu --hide-scrollbars \
+    --screenshot=/w/bookings-${size#*:}.png --window-size=${size%:*} file:///w/bookings.html
+done
+```
+
+- The Chromium folder number depends on the image. Find it with `docker run --rm --network none --entrypoint sh "$IMG" -c 'ls -d /ms-playwright/chromium-*'`. For this digest it is `chromium-1223`, a Chromium 148.0.7778.0 build.
+- The files the container writes belong to root.
+- The `SharedImageManager::ProduceMemory` error line in the output is harmless: the PNG is still written. The image has no Inter font, so text renders in a fallback.
+- The daemon is needed only for `od export`. The saved file also sits on disk at `~/opendesign-data/projects/<id>/<path>`, byte-identical to the export, so a capture can run with the daemon stopped.
+- `--screenshot` captures one viewport at the window size, so anything below the fold needs a taller `--window-size`.
+
+What this verifies and what it does not:
+
+- Verified: source-level checks (token drift, undeclared variables, literal values, `od lint`), and visual checks of the exported HTML at the sizes captured (step 4).
+- **Unverified:** anything that renders only live in OpenDesign (its preview frame, comment mode, the editor) and the Inter typeface itself.
+
+For periodic review, export per review, capture both sizes and keep the HTML and PNGs with their commit or date. The saved HTML is the revisioned record.
 
 ## Step 7: desktop access
 
@@ -170,7 +210,7 @@ Pending owner verification. Everything below was tested from the sandbox only. A
 
 ### Server
 
-The daemon serves the API and the web UI from one port. Authentication: when `OD_API_TOKEN` is set, requests from non-loopback addresses need either HTTP Basic auth (username `open-design`, password the token, which is what a browser prompts for) or `Authorization: Bearer <token>`. Requests from loopback addresses skip the token. By the daemon source and changelog, it refuses to bind a non-loopback host without a token (not tested).
+The daemon serves the API and the web UI from one port. Authentication: when `OD_API_TOKEN` is set, requests from non-loopback addresses need either HTTP Basic auth (username `open-design`, password the token, which is what a browser prompts for) or `Authorization: Bearer <token>`. Requests from loopback addresses skip the token. Tested on the running daemon: from inside the sandbox, `127.0.0.1:7456` returned 200 for `/`, `/api/projects` and `/api/health` with no token. By the daemon source and changelog, it refuses to bind a non-loopback host without a token (not tested).
 
 `~/opendesign-runtime/start.sh`:
 
@@ -212,7 +252,7 @@ The sandbox is named `dev` (`$SANDBOX_NAME`). Run this on the host:
 sbx port publish dev 7456:7456
 ```
 
-Then open `http://localhost:7456/` in the desktop browser. The draft is at `http://localhost:7456/projects/bookings-list-test/files/bookings/index.html`. The browser should show a sign-in prompt; use `open-design` and the token from `od.env`. Use `localhost` or `127.0.0.1`: `OD_ALLOWED_ORIGINS` allows only those two origins, so another host name needs adding there first.
+Then open `http://localhost:7456/` in the desktop browser. The draft is at `http://localhost:7456/projects/bookings-list-test/files/bookings/index.html`. If the browser shows a sign-in prompt, use `open-design` and the token from `od.env`. Whether it will is **unverified** (see the sign-in limit below). Use `localhost` or `127.0.0.1`: `OD_ALLOWED_ORIGINS` allows only those two origins, so another host name needs adding there first.
 
 ### What was tested from inside the sandbox
 
@@ -232,14 +272,14 @@ Limits to know:
 
 - Basic and Bearer credentials travel in clear text over HTTP. OpenDesign's deploy notes say they need TLS outside localhost. Here the only hop is the sandbox port forward to the owner's own machine. Keep the published port bound to the host's loopback, and do not publish it on a shared network.
 - The token is one shared secret, not per-user access.
-- If the forwarded connection reaches the daemon as a loopback address, the token is skipped and no sign-in prompt appears. **Unverified.** If the owner sees no prompt, treat the port as open to anything on the host that can reach it.
+- **Sign-in: unverified until the owner's desktop check.** Loopback requests skip authentication (tested from inside the sandbox, above). Whether a connection arriving through the published port reaches the daemon as loopback or as a network address is not known, and it could not be tested from here: requests to the sandbox's own network address are intercepted by the sandbox's network filter. The server test table above uses the `Host` and `Origin` headers of a browser, but not a real published-port connection. If the owner's browser is *not* asked to sign in, anything on the owner's computer that can reach the published port can open, read and edit the designs, with no token.
 - Live collaboration, presence and the in-app terminal were not tested.
 
 ### Owner steps (pending owner verification)
 
 1. In the sandbox, run `~/opendesign-runtime/start.sh`; expect "healthy".
 2. On the host, run `sbx port publish dev 7456:7456`.
-3. Open `http://localhost:7456/` in the desktop browser. Note whether a sign-in prompt appears and sign in with `open-design` and the token.
+3. Open `http://localhost:7456/` in the desktop browser. Note whether a sign-in prompt appears, and say so either way. If it does, sign in with `open-design` and the token. If it does not, the designs are open to anything on this computer that can reach port 7456: run `~/opendesign-runtime/stop.sh` in the sandbox and report it.
 4. Open project "Bookings list test" and its `bookings/index.html`. Check that the list, filters, chips and button render as the guide describes (teal accent in `v1`; the project now holds the blue-accent `Add booking` edit as its current revision).
 5. Edit something in the browser (for example the page title text, or the file in the editor), and note whether the editor, the preview and the history list work.
 6. Leave a comment on an element (the title has `data-od-id="page-title"`). In the sandbox, run `od comment list bookings-list-test <conversationId>` to confirm the agent can read it.
@@ -249,13 +289,14 @@ Limits to know:
 
 ### Native desktop install
 
-No sign that it is needed for viewing, commenting or editing: the web UI served from the sandbox covers them. The specific gap is capture: screenshot, PDF and image export exist only in the desktop runtime, and the agent in the sandbox cannot call it. A native desktop install would have its own separate data directory, so two live copies would diverge.
+No sign that it is needed for viewing, commenting or editing: the web UI served from the sandbox covers them. Screenshot, PDF and image export exist only in OpenDesign's desktop runtime, but that gap is closed another way: the sandbox renders exported HTML in the Playwright container (step 6). A native desktop install would have its own separate data directory, so two live copies would diverge.
 
-Recommendation: keep one live OpenDesign, the sandbox one. Share revisions one way, from the sandbox to the host, as exported HTML (`od export ... --format html`) or the project archive, and capture screenshots on the host from those exports. Do not run two live data directories for one design. Nothing was installed on the host.
+Recommendation: keep one live OpenDesign, the sandbox one. Share revisions one way, from the sandbox to the host, as exported HTML (`od export ... --format html`) or the project archive, together with the screenshots from step 6. Do not run two live data directories for one design. Nothing was installed on the host.
 
 ## Known limits
 
 - The MCP server cannot authenticate to a daemon behind the token, so the agent must run on the same machine as the daemon.
 - Setup is source-only on Linux: the project publishes no Linux desktop build, and the Docker path was not tested.
-- Preview capture and visual verification are not possible in the sandbox without approval of `deb.debian.org:80` (or another way to add browser libraries).
+- OpenDesign cannot export images or PDFs here. Screenshots come from rendering the exported HTML in the pinned Playwright container, so they show the file, not the OpenDesign UI, and use a fallback font where the guide names one the image lacks (Inter).
+- Loopback requests to the daemon need no token, and whether the published port counts as loopback is unverified (step 7).
 - Features that start OpenDesign's own agent runs, media generation, importers and the terminal are untested.
