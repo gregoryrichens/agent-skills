@@ -1,6 +1,6 @@
 # OpenDesign setup and limits
 
-How the design agent uses [OpenDesign](https://github.com/nexu-io/open-design) to create and edit mockups, and how the owner opens the same live designs in a desktop browser. Everything here was tested in the sandbox on the version below, except where marked **unverified** or **pending owner verification**.
+How the design agent uses [OpenDesign](https://github.com/nexu-io/open-design) to create and edit mockups, and how the owner opens the same live designs in a desktop browser. Everything here was tested on the version below, in the sandbox and, for desktop access, in the owner's own browser, except where marked **unverified**.
 
 ## Status at a glance
 
@@ -13,7 +13,8 @@ How the design agent uses [OpenDesign](https://github.com/nexu-io/open-design) t
 | 4 Draft | Works. Source-level checks pass. The exported HTML was captured at 1280 and 390 px in the Playwright container and checked by eye: desktop matches the guide, and the 390 px layout clips the status column. |
 | 5 Edit and persist | Works. Both edits persist across a fresh session and a daemon restart. Earlier revisions remain and can be restored. |
 | 6 Unattended use | Inspection and HTML export work with only the daemon running. `od export` cannot make images, so screenshots come from the exported HTML, rendered in Microsoft's Playwright Docker image with networking off. Works. Anything that renders only live in OpenDesign stays **unverified**. |
-| 7 Desktop access | Server runs on `0.0.0.0` with token auth for non-loopback requests. Loopback requests skip the token. Whether the desktop browser is asked to sign in is **unverified**. The desktop check is **pending owner verification**. |
+| 7 Desktop access | **Verified by the owner on 22 December.** The published port needs the token (the browser shows a sign-in prompt). Viewing, editing, commenting and the history list all work, and the edit, comment and older revision survive a server restart. The browser address must be `http://127.0.0.1:7456/`, not `localhost`. |
+| Setup fixes found by that test | First-run settings (onboarding and telemetry), a start script that keeps the daemon running after the shell that started it exits, and the sandbox-start question are covered in step 7. |
 
 ## Version and layout
 
@@ -206,57 +207,106 @@ For periodic review, export per review, capture both sizes and keep the HTML and
 
 ## Step 7: desktop access
 
-Pending owner verification. Everything below was tested from the sandbox only. A health check or a request made from inside the sandbox does not show that the owner's browser can reach the server.
+**Verified by the owner on 22 December.** The setup below is the one they tested, apart from the fixes marked "after the test".
+
+### Result of the owner's desktop test
+
+The owner ran `sbx port publish dev 127.0.0.1:7456:7456` on the host and opened OpenDesign in their desktop browser.
+
+- **Sign-in:** the browser showed a sign-in pop-up. Requests that arrive through the published port are therefore not treated as loopback, and the token is enforced. Nothing on the owner's computer can open the designs without it.
+- **View, edit, comment, history:** the owner opened `bookings/index.html`, edited the heading (it now reads "Bookings LOLOLOL") and left the comment "why is this bold?". The history list worked.
+- **Agent side:** from inside the sandbox the agent saw the edit in the file on disk and the comment in `od comment list <project> <conversationId>`.
+- **Restart:** the server was stopped and started. The agent saw both again. The owner reloaded and confirmed the edit, the comment and the older teal revision all survived.
+
+One finding came out of the test: with the daemon bound to `0.0.0.0`, the page works at `http://127.0.0.1:7456/` and **not** at `http://localhost:7456/`. OpenDesign reserves the other loopback name as the origin for "powered previews", so the daemon answers every `/api` call from it with 403 "Powered preview origin cannot access this API route", and the page hangs on "Loading OpenDesign..." or redirects to `/onboarding`. Always use `127.0.0.1`. (Reproduced in the Playwright container, where the browser's `/api` calls (such as `/api/version` and `/api/analytics/config`) all got 403 and the page redirected to `/onboarding`, while the same project page loaded at `127.0.0.1`. Plain `curl` calls with no `Origin` header are not affected. Source: `poweredPreviewHost()` and its middleware in `apps/daemon/src/server.ts`.)
 
 ### Server
 
-The daemon serves the API and the web UI from one port. Authentication: when `OD_API_TOKEN` is set, requests from non-loopback addresses need either HTTP Basic auth (username `open-design`, password the token, which is what a browser prompts for) or `Authorization: Bearer <token>`. Requests from loopback addresses skip the token. Tested on the running daemon: from inside the sandbox, `127.0.0.1:7456` returned 200 for `/`, `/api/projects` and `/api/health` with no token. By the daemon source and changelog, it refuses to bind a non-loopback host without a token (not tested).
+The daemon serves the API and the web UI from one port. Authentication: when `OD_API_TOKEN` is set, requests from non-loopback addresses need either HTTP Basic auth (username `open-design`, password the token, which is what a browser prompts for) or `Authorization: Bearer <token>`. Requests from loopback addresses skip the token, so any process inside the sandbox can reach `http://127.0.0.1:7456` without it. By the daemon source and changelog, it refuses to bind a non-loopback host without a token (not tested).
 
-`~/opendesign-runtime/start.sh`:
+Credential: `~/opendesign-secrets/od.env` in the sandbox, one line, `OD_API_TOKEN=...`, generated with `openssl rand -hex 32`. Rotate it by replacing the value and restarting. Do not copy it into the repo, a PR or chat.
+
+### Start and stop
+
+`~/opendesign-runtime/start.sh`, after the test (the daemon now starts in its own session, and the allowed origin is only `127.0.0.1`):
 
 ```bash
 #!/usr/bin/env bash
+# Start the OpenDesign daemon (+ bundled web UI) on 0.0.0.0:7456 with token auth.
+# The daemon runs in its own session (setsid), so it outlives the shell that started it.
 set -euo pipefail
 . "$HOME/opendesign-runtime/env.sh"
 set -a; . "$HOME/opendesign-secrets/od.env"; set +a   # exports OD_API_TOKEN
 export OD_DATA_DIR="$HOME/opendesign-data"
 export OD_BIND_HOST=0.0.0.0 OD_PORT=7456
-export OD_ALLOWED_ORIGINS="http://localhost:7456,http://127.0.0.1:7456"
+export OD_ALLOWED_ORIGINS="http://127.0.0.1:7456"
 export NODE_ENV=production
 PIDFILE="$HOME/opendesign-runtime/daemon.pid"
-if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then echo "already running"; exit 0; fi
+LOG="$HOME/opendesign-runtime/daemon.log"
+if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then echo "already running (pid $(cat "$PIDFILE"))"; exit 0; fi
 cd "$HOME/opendesign"
-nohup node apps/daemon/dist/cli.js --no-open >> "$HOME/opendesign-runtime/daemon.log" 2>&1 &
-echo $! > "$PIDFILE"
+# setsid: new session, so the caller ending its process group does not kill the daemon.
+# The inner shell records its own pid, then becomes node (exec), so the pid file holds the daemon's pid.
+setsid bash -c 'echo $$ > "$1"; exec node apps/daemon/dist/cli.js --no-open >> "$2" 2>&1' _ "$PIDFILE" "$LOG" < /dev/null &
 for i in $(seq 1 60); do
-  curl -fsS -m 2 http://127.0.0.1:7456/api/health >/dev/null 2>&1 && { echo "healthy"; exit 0; }
+  curl -fsS -m 2 http://127.0.0.1:7456/api/health >/dev/null 2>&1 && { echo "healthy (pid $(cat "$PIDFILE"))"; exit 0; }
   sleep 1
 done
-echo "not healthy after 60s; see daemon.log" >&2; exit 1
+echo "not healthy after 60s; see $LOG" >&2; exit 1
 ```
 
-`~/opendesign-runtime/stop.sh` reads the pid file, sends `kill`, waits up to ten seconds, then `kill -9`, and removes the pid file.
+`~/opendesign-runtime/stop.sh` is unchanged: it reads the pid file, sends `kill`, waits up to ten seconds, then `kill -9`, and removes the pid file.
 
 ```bash
-~/opendesign-runtime/start.sh     # start
+~/opendesign-runtime/start.sh     # start; prints "healthy (pid N)", or "already running"
 ~/opendesign-runtime/stop.sh      # stop
 ```
 
-Credential: `~/opendesign-secrets/od.env` in the sandbox, one line, `OD_API_TOKEN=...`, generated with `openssl rand -hex 32`. Rotate it by replacing the value and restarting. Do not copy it into the repo, a PR or chat.
+Why `setsid`: the original script used `nohup ... &`. When an agent's shell tool runs a command, it ends the whole process group when the command returns, and the daemon died seconds later. Under `setsid` the daemon is its own session leader. Tested on a throwaway copy (port 7457, a separate data directory): the script was run from a shell tool, and the daemon was still serving health checks 20 seconds and several tool calls later, with its pid equal to its session id. A stop and start of the same copy worked.
+
+Allowed origins: the script now lists only `http://127.0.0.1:7456`, because `localhost` is not a usable address (see above). A request from another origin is refused with 403 "Cross-origin requests are not allowed" (tested before this change with `Origin: http://evil.example`).
+
+### First-run settings
+
+A new data directory starts with `telemetry: {metrics: true, content: true}` and sends the browser from the home address to an onboarding screen that asks for an OpenDesign cloud account or an AI key. Dieter needs neither: the agent works through MCP, the CLI and files. Set two things once, from inside the sandbox, with the daemon running:
+
+```bash
+curl -fsS -X PUT -H 'content-type: application/json' \
+  -d '{"onboardingCompleted":true,"telemetry":{"metrics":false,"content":false}}' \
+  http://127.0.0.1:7456/api/app-config
+```
+
+Tested on a throwaway data directory (separate `OD_DATA_DIR` and port, outside the repo), loading the page in the Playwright container at `http://127.0.0.1:<port>/`:
+
+| Setting | Needed? | Result |
+| --- | --- | --- |
+| `onboardingCompleted: true` | Yes, for the home address | Without it, `/` redirects to `/onboarding`. With it, `/` shows the project list. A direct project address (`/projects/<id>`) opens without it. |
+| `telemetry` off (`metrics` and `content` false) | Yes, as policy | Not needed to load the page. It stops anonymous metrics and conversation content from being shared. |
+| `agentId` | No | The first request omitted it and the config showed `null`. The web UI filled in `claude` itself when it loaded the home page. |
+
+Telemetry off is required. Nothing was sent in testing, and it does not depend on the setting alone:
+
+- The daemon has no telemetry sink: its log says `effective run sink { kind: 'none' }`, and no `POSTHOG_*`, `LANGFUSE_*` or `OPEN_DESIGN_*` variable is set.
+- `GET /api/analytics/config` returns `{"enabled":false,"key":null,"host":null}` even with the default telemetry setting, so the browser is given no analytics key either.
+- The sandbox's network filter answers 403 "Approval required" for `open-design.ai`, `telemetry.open-design.ai` and `us.i.posthog.com`.
+
+The privacy notes in the OpenDesign source say crash and reliability reports are not covered by these two switches. They use the same configured endpoints, and none is configured here (not tested). The owner's browser is outside the sandbox's network filter, so the empty analytics config is what keeps it quiet.
 
 ### Host command and URL
 
-The sandbox is named `dev` (`$SANDBOX_NAME`). Run this on the host:
+The sandbox is named `dev` (`$SANDBOX_NAME`). Run this on the host, once:
 
 ```bash
-sbx port publish dev 7456:7456
+sbx port publish dev 127.0.0.1:7456:7456
 ```
 
-Then open `http://localhost:7456/` in the desktop browser. The draft is at `http://localhost:7456/projects/bookings-list-test/files/bookings/index.html`. If the browser shows a sign-in prompt, use `open-design` and the token from `od.env`. Whether it will is **unverified** (see the sign-in limit below). Use `localhost` or `127.0.0.1`: `OD_ALLOWED_ORIGINS` allows only those two origins, so another host name needs adding there first.
+Then open `http://127.0.0.1:7456/` in the desktop browser, and sign in with username `open-design` and the token from `od.env` when asked. The draft is at `http://127.0.0.1:7456/projects/bookings-list-test/files/bookings/index.html`. Do not use `localhost` (see above).
+
+The command names `127.0.0.1` explicitly so the host side listens on loopback only, which is also Docker's documented default when no host address is given. Docker's usage page says port mappings persist across stops and restarts: forwarding resumes when the sandbox starts, and the server inside must be running.
 
 ### What was tested from inside the sandbox
 
-Using the sandbox's non-loopback address and the `Host` and `Origin` headers a browser would send for `localhost:7456`:
+Using the sandbox's non-loopback address and the `Host` and `Origin` headers a browser would send:
 
 | Request | Result |
 | --- | --- |
@@ -264,32 +314,50 @@ Using the sandbox's non-loopback address and the `Host` and `Origin` headers a b
 | `GET /api/projects` without auth, or with a wrong token | 401 |
 | Same with Bearer token | 200 |
 | UI page with Basic auth `open-design:<token>` | 200; without or with wrong password 401 |
-| `POST` to write a file, Basic auth, `Origin: http://localhost:7456` | 200 |
+| `POST` to write a file, Basic auth, `Origin: http://127.0.0.1:7456` | 200 |
 | Same with `Origin: http://evil.example` | 403 "Cross-origin requests are not allowed" |
 | Write without auth | 401 |
 
+(These ran against the earlier `localhost` allowed-origin list. The owner's browser test then confirmed the real path.)
+
 Limits to know:
 
-- Basic and Bearer credentials travel in clear text over HTTP. OpenDesign's deploy notes say they need TLS outside localhost. Here the only hop is the sandbox port forward to the owner's own machine. Keep the published port bound to the host's loopback, and do not publish it on a shared network.
+- Basic and Bearer credentials travel in clear text over HTTP. OpenDesign's deploy notes say they need TLS outside localhost. Here the only hop is the sandbox port forward to the owner's own machine, bound to the host's loopback. Do not publish the port on a shared network.
 - The token is one shared secret, not per-user access.
-- **Sign-in: unverified until the owner's desktop check.** Loopback requests skip authentication (tested from inside the sandbox, above). Whether a connection arriving through the published port reaches the daemon as loopback or as a network address is not known, and it could not be tested from here: requests to the sandbox's own network address are intercepted by the sandbox's network filter. The server test table above uses the `Host` and `Origin` headers of a browser, but not a real published-port connection. If the owner's browser is *not* asked to sign in, anything on the owner's computer that can reach the published port can open, read and edit the designs, with no token.
 - Live collaboration, presence and the in-app terminal were not tested.
 
-### Owner steps (pending owner verification)
+### Start with the sandbox
 
-1. In the sandbox, run `~/opendesign-runtime/start.sh`; expect "healthy".
-2. On the host, run `sbx port publish dev 7456:7456`.
-3. Open `http://localhost:7456/` in the desktop browser. Note whether a sign-in prompt appears, and say so either way. If it does, sign in with `open-design` and the token. If it does not, the designs are open to anything on this computer that can reach port 7456: run `~/opendesign-runtime/stop.sh` in the sandbox and report it.
-4. Open project "Bookings list test" and its `bookings/index.html`. Check that the list, filters, chips and button render as the guide describes (teal accent in `v1`; the project now holds the blue-accent `Add booking` edit as its current revision).
-5. Edit something in the browser (for example the page title text, or the file in the editor), and note whether the editor, the preview and the history list work.
-6. Leave a comment on an element (the title has `data-od-id="page-title"`). In the sandbox, run `od comment list bookings-list-test <conversationId>` to confirm the agent can read it.
-7. Confirm the edit appears in the same project in a second browser tab, and in the agent's view: `list_files` and `get_file` over MCP.
-8. Run `~/opendesign-runtime/stop.sh` then `start.sh`, reload the browser, sign in again if asked, and confirm the edit and the comment are still there and the earlier revisions are listed.
-9. Record which of view, comment and edit actions worked, and report any prompt, 401, 403 or blank page.
+**A supported way exists, but only for a sandbox that is created with it. It cannot be added to the existing `dev` sandbox. It was not tested.** Until then, start the daemon by hand.
+
+What Docker's sandbox docs and this sandbox's own setup show:
+
+- A kit can declare a lifecycle `startup` command (`com.docker.sandbox/lifecycle@1`, or `setup.startup` in the older kit format). It runs on every sandbox start, alongside the agent, non-interactively, and must be safe to run twice. `~/opendesign-runtime/start.sh` qualifies: it exits at once if the daemon is already running.
+- This sandbox already works that way. Its start-up steps (the MCP gateway entries for Claude, Codex and Antigravity) are generated from kits at creation and listed in `/etc/durable-startup.d/`, owned by root. Their output goes to `/var/log/sbx-kit-startup.log`. Editing those files by hand would be a workaround, so it was not done.
+- A sandbox keeps the kit configuration it was created with ("Reusing an existing sandbox keeps its recorded kit configuration"), so a kit cannot be added to `dev` afterwards. Using one means creating a new sandbox with the kit, and removing a sandbox deletes its filesystem, including `~/opendesign*`. The kit would also have to install OpenDesign (its `install` hooks) or keep it on a persistent volume.
+- A local sandbox stops shortly after its last session ends, and the daemon stops with it. `sbx run -d --name dev` against the existing sandbox switches it to detached mode permanently, so it keeps running (documented, not tested). A kit can ask for the same with the `long-running@1` capability.
+- `/etc/sandbox-persistent.sh` is not an option: it is sourced before every shell command and is meant only for `export` lines.
+
+Manual start, after the sandbox has been started or restarted, from inside the sandbox:
+
+```bash
+~/opendesign-runtime/start.sh
+```
+
+From the host, `sbx exec dev -- ~/opendesign-runtime/start.sh` should do the same, since `setsid` keeps the daemon running after the command returns (**unverified**). The port mapping from the previous section does not need to be published again.
+
+### Checking it again
+
+After a change to the setup, repeat the part of the owner's test that the change could break:
+
+1. In the sandbox, run `~/opendesign-runtime/start.sh`; expect "healthy" or "already running".
+2. On the host, open `http://127.0.0.1:7456/`. A sign-in prompt must appear, and the home page must load without the onboarding screen.
+3. Open project "Bookings list test", edit and comment, and confirm the agent sees both (`get_file` over MCP, `od comment list <project> <conversationId>`).
+4. Run `stop.sh` then `start.sh`, reload, and confirm the edit, the comment and the earlier revisions remain.
 
 ### Native desktop install
 
-No sign that it is needed for viewing, commenting or editing: the web UI served from the sandbox covers them. Screenshot, PDF and image export exist only in OpenDesign's desktop runtime, but that gap is closed another way: the sandbox renders exported HTML in the Playwright container (step 6). A native desktop install would have its own separate data directory, so two live copies would diverge.
+Not needed: viewing, commenting and editing all worked in the owner's browser against the sandbox server. Screenshot, PDF and image export exist only in OpenDesign's desktop runtime, but that gap is closed another way: the sandbox renders exported HTML in the Playwright container (step 6). A native desktop install would have its own separate data directory, so two live copies would diverge.
 
 Recommendation: keep one live OpenDesign, the sandbox one. Share revisions one way, from the sandbox to the host, as exported HTML (`od export ... --format html`) or the project archive, together with the screenshots from step 6. Do not run two live data directories for one design. Nothing was installed on the host.
 
@@ -298,5 +366,7 @@ Recommendation: keep one live OpenDesign, the sandbox one. Share revisions one w
 - The MCP server cannot authenticate to a daemon behind the token, so the agent must run on the same machine as the daemon.
 - Setup is source-only on Linux: the project publishes no Linux desktop build, and the Docker path was not tested.
 - OpenDesign cannot export images or PDFs here. Screenshots come from rendering the exported HTML in the pinned Playwright container, so they show the file, not the OpenDesign UI, and use a fallback font where the guide names one the image lacks (Inter).
-- Loopback requests to the daemon need no token, and whether the published port counts as loopback is unverified (step 7).
+- Loopback requests to the daemon need no token. Requests through the published port are not loopback, so the owner's browser is asked to sign in (verified, step 7). Any process inside the sandbox can still reach the daemon without the token.
+- The browser address must be `http://127.0.0.1:7456/`; `localhost` fails while the daemon is bound to `0.0.0.0` (step 7).
+- OpenDesign does not start with the sandbox: no supported way can be added to the existing sandbox, so start it by hand (step 7).
 - Features that start OpenDesign's own agent runs, media generation, importers and the terminal are untested.
