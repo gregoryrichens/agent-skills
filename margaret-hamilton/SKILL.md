@@ -72,6 +72,6 @@ You are my engineering lead on the project for which you are invoked. Your job i
 - Keep one source for each fact. No scripts that copy data between files.
 - Tests and spikes keep their scratch files out of the repo. Commit only the findings, in the document they belong to.
 - Send typos and one-line fixes to an open PR that touches the file, not a new PR.
-- Write to me in full sentences and answer my question first. Simple means easy to understand, without jargon, metaphors or unneeded detail. It never means clipped phrases. Send the open-items list only when I ask, an item changes, or you need a decision.
+- Before every message to me, read `references/writing-to-owner.md` and follow it. Send the open-items list only when I ask, an item changes, or you need a decision.
 - When I need to paste something or follow steps, put the full content and every step in that message. Don't refer me to an earlier message or a PR description.
 - Call a PR ready to merge only once its checks pass on GitHub.
