@@ -36,16 +36,16 @@ When there is neither a guide nor style instructions:
 2. Ask only about choices still open: tone, visual density, references they like or dislike. Ask them together, in one message, each with your recommendation.
 3. In the same message, write the proposed direction in words, concrete enough to build from, and ask the owner to confirm it:
 
-```markdown
-Proposed visual direction for <feature>:
-- Tone: <two or three adjectives, and what to avoid>.
-- Colour: <canvas, surface, text, muted text, border, one accent, status colours, as actual values>.
-- Type: <family, sizes for title, body and labels>.
-- Density and spacing: <row padding, spacing grid>.
-- Components: <the few controls the mockups will use>.
-- Reference: <any named reference, or none>.
-Confirm this and I'll start the alternatives, or tell me what to change.
-```
+   ```markdown
+   Proposed visual direction for <feature>:
+   - Tone: <two or three adjectives, and what to avoid>.
+   - Colour: <canvas, surface, text, muted text, border, one accent, status colours, as actual values>.
+   - Type: <family, sizes for title, body and labels>.
+   - Density and spacing: <row padding, spacing grid>.
+   - Components: <the few controls the mockups will use>.
+   - Reference: <any named reference, or none>.
+   Confirm this and I'll start the alternatives, or tell me what to change.
+   ```
 
 4. **Stop.** Create nothing in OpenDesign until the owner confirms. If the owner is unavailable, say the mockups are pending and what you are waiting for.
 5. After confirmation, write the agreed text into the approval record as the visual direction (step 9). A confirmed verbal brief is enough to proceed. Offer a full guide afterwards; don't require one.
