@@ -8,7 +8,7 @@ How the design agent uses [OpenDesign](https://github.com/nexu-io/open-design) t
 | --- | --- |
 | 0 Inventory | No existing install. `od` on PATH is GNU coreutils, not OpenDesign. |
 | 1 Install | Works from source, in the sandbox, outside the repo. |
-| 2 Connect the agent | Works over MCP (stdio), per session, with no global config change. Design-system install, preview capture and project publishing need the CLI, the HTTP API or files. |
+| 2 Connect the agent | Works over MCP (stdio). The server is registered for every agent tool installed in the sandbox (Claude Code, Codex, Antigravity). Design-system install, preview capture and project publishing need the CLI, the HTTP API or files. |
 | 3 Design system | Works. A user design system must be copied in and published, not symlinked. |
 | 4 Draft | Works. Source-level checks pass. The exported HTML was captured at 1280 and 390 px in the Playwright container and checked by eye: desktop matches the guide, and the 390 px layout clips the status column. |
 | 5 Edit and persist | Works. Both edits persist across a fresh session and a daemon restart. Earlier revisions remain and can be restored. |
@@ -78,7 +78,17 @@ Notes:
 
 OpenDesign ships a stdio MCP server: `od mcp --daemon-url <url>`. It talks to a running daemon over HTTP and sends no credentials, so the daemon URL must be loopback (`http://127.0.0.1:7456`). Run the agent inside the sandbox, next to the daemon.
 
-Do not use `od mcp install <agent>`. It registers the server in the user's global agent configuration (for Claude Code: `claude mcp add --scope user`). `--print` is a dry run. Instead, give the server to one session only:
+**Decision (the owner's):** every Dieter session has the `open-design` server, whatever model or agent tool runs it. So it is registered in the user configuration of each agent tool installed in the sandbox, not passed to one session with a flag that someone has to remember. The change is global to the sandbox user: every session of those tools sees the server. It does not protect anything on its own: the daemon still trusts every loopback caller (see the known limits).
+
+In the commands below, `od` means `/home/agent/opendesign-runtime/node-v24.24.0-linux-arm64/bin/node /home/agent/opendesign/apps/daemon/dist/cli.js`, run by absolute path because GNU coreutils also has an `od` (step 0). The daemon must be running when you register.
+
+| Agent tool | How it was registered | Where the config lives |
+| --- | --- | --- |
+| Claude Code (`claude`) | `od mcp install claude --daemon-url http://127.0.0.1:7456`, which runs `claude mcp add --scope user open-design -e OD_DATA_DIR=/home/agent/opendesign-data -- <node> <cli.js> mcp --daemon-url http://127.0.0.1:7456` | Claude Code's user scope (`~/.claude.json`) |
+| Codex (`codex`) | `od mcp install codex --daemon-url http://127.0.0.1:7456`, which runs `codex mcp add open-design --env OD_DATA_DIR=... -- <same command>` | Codex's user configuration |
+| Antigravity (`agy`) | Added by hand with `jq` (below), not with `od mcp install` | `~/.gemini/config/mcp_config.json`, under `mcpServers.open-design` |
+
+**Antigravity path mismatch.** `od mcp install antigravity` writes `~/.gemini/antigravity/mcp_config.json`, but the Antigravity CLI in this sandbox reads `~/.gemini/config/mcp_config.json`. (The sandbox's own start-up step registers its MCP gateway in that file.) A registration at the path `od` uses would never be read. So the entry was merged into the file the CLI reads, using this block (the same `command`, `args` and `env` that the other two tools got):
 
 ```json
 {
@@ -92,7 +102,45 @@ Do not use `od mcp install <agent>`. It registers the server in the user's globa
 }
 ```
 
-Save that outside the repo and pass it to the session, for example `claude -p --mcp-config <file> --strict-mcp-config`. This was tested: a fresh agent session listed the projects and found a string in a project file, and the user's `~/.claude.json` and `~/.claude/settings.json` were byte-identical afterwards.
+Merge it into the existing file; do not overwrite the file, because it holds other servers. Save the block as `entry.json` outside the repo, then:
+
+```bash
+CFG=~/.gemini/config/mcp_config.json
+jq --slurpfile e entry.json '.mcpServers["open-design"] = $e[0].mcpServers["open-design"]' "$CFG" > "$CFG.new" \
+  && mv "$CFG.new" "$CFG"
+```
+
+**Checks (verified 22 December).** Each tool, from a fresh session asked to call `list_projects` and print the names, printed `Bookings list test`:
+
+```bash
+claude -p "<prompt>" --allowedTools mcp__open-design__list_projects
+codex exec --skip-git-repo-check "<prompt>"
+agy -p "<prompt>" --dangerously-skip-permissions
+```
+
+To list what is registered without starting a model session:
+
+```bash
+claude mcp list
+codex mcp list
+jq '.mcpServers|keys' ~/.gemini/config/mcp_config.json
+```
+
+**Undo:**
+
+```bash
+od mcp install claude --uninstall
+od mcp install codex --uninstall
+jq 'del(.mcpServers["open-design"])' ~/.gemini/config/mcp_config.json   # write the result back to the file
+```
+
+**Adding an agent tool installed later:**
+
+1. Run `od mcp install --help` to see which agents `od` supports.
+2. Run `od mcp install <agent> --print` (a dry run) to see where it would write.
+3. Find where that tool actually reads its MCP config. If the two differ, as for Antigravity, add the same JSON block to the file the tool reads instead of using `od mcp install`.
+4. Otherwise run `od mcp install <agent> --daemon-url http://127.0.0.1:7456`.
+5. Run the tool's list command and a fresh-session `list_projects` check, as above, then add a row to the table.
 
 What goes through MCP, and what does not:
 
