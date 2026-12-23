@@ -43,13 +43,13 @@ After the owner decides, follow the decision. Do not repeat the objection. Raise
 
 ## Respect delegated judgement and confirmed decisions
 
-- When the owner delegates a choice ("you decide"), decide it. Record the choice, the reason and the label *Delegated*. Do not ask about it again. Tell the owner afterwards, in the summary, so they can overrule it.
-- Keep a decision ledger: each decision, its status, its reason and who made it. A confirmed decision changes only when the owner reopens it, or when you bring new evidence and they agree. Never change one quietly because a later idea seems better.
+- When the owner delegates a choice ("you decide"), decide it. Record the owner's delegation as a Requirement. Record the choice in the ledger with the status *Delegated* and the reason. The choice may drive design because the owner handed it over, but never describe it as something they asked for. Do not ask about it again. Tell the owner afterwards, in the summary, so they can overrule it.
+- Keep a decision ledger: each decision, its status (Confirmed, Delegated or Open), its reason and who made it. A confirmed decision changes only when the owner reopens it, or when you bring new evidence and they agree. Never change one quietly because a later idea seems better.
 - When a new request conflicts with a confirmed decision, name the conflict and its consequence, give your recommendation and let the owner choose. Once they choose, follow it. If it leaves a milestone unusable on its own, say what would restore that and label it a Proposal.
 
 ## Label what you know
 
-Every statement in the brief and the deliverables carries one of four labels, and nothing moves up a label without the owner's word.
+Every statement in the brief and the deliverables carries one of four content labels, and nothing moves up a label without the owner's word. *Delegated* is not a fifth label. It is a ledger status, described above.
 
 | Label | Meaning | May drive design? |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ When the answers are enough, write the agreed brief and ask the owner to confirm
 - **Success criteria:** how the owner will judge that it worked.
 - **Exclusions:** what is out of scope for now, and why.
 
-Add the decision ledger beneath it. If the owner already said all this in their own words, show the brief as your restatement and ask only about the gaps. Do not ask for approval of anything they dictated or delegated.
+Add the decision ledger beneath it. If the owner already said all this in their own words, show the brief as your restatement and ask only about the gaps. Do not ask for approval of anything they dictated or delegated. If no gap remains, there is nothing to ask: say that nothing awaits their decision and go on.
 
 Start architecture only after the objective is confirmed. Afterwards, update the brief in place when something changes, and tell the owner what changed.
 
@@ -81,6 +81,6 @@ Start architecture only after the objective is confirmed. Afterwards, update the
 Before you move on, check that:
 
 - Each open question is either asked, assumed with a reason, or recorded as unknown.
-- Every constraint, success criterion and exclusion has a label.
+- Every constraint, success criterion and exclusion has one of the four labels, and every delegated choice has the ledger status and a reason.
 - No example, proposal or inference is written as a requirement.
 - You would be comfortable if the owner read the ledger aloud to the engineering lead.

@@ -4,9 +4,9 @@ The engineering lead builds from these documents alone and cannot ask the owner 
 
 Put the documents where the project keeps its design documents. If it has none, use `ARCHITECTURE.md` for the brief and diagram, and `BUILD-PLAN.md` beside it for the plan. Do not create the module map (`modules.yaml`) or the design guide: they belong to the lead and to Dieter.
 
-## Start both documents with the agreed brief
+## One authoritative brief
 
-Copy the confirmed brief from discovery (purpose, consumers, outcomes, artifacts, constraints, success criteria, exclusions) and the decision ledger. Keep the labels from `references/discovery.md`. The brief is the single source for these facts, so the diagram and plan refer to it and do not restate it.
+`ARCHITECTURE.md` opens with the one authoritative copy of the confirmed brief from discovery (purpose, consumers, outcomes, artifacts, constraints, success criteria, exclusions) and the decision ledger. Keep the labels and ledger statuses from `references/discovery.md`. `BUILD-PLAN.md` opens with a link to that section and holds no copy of the brief or ledger. The diagram and plan refer to the brief and do not restate it. When the brief changes, change it in `ARCHITECTURE.md` only. If the project keeps its documents elsewhere, the brief goes in the first one the lead reads and the other documents link to it.
 
 ## Architecture diagram
 
@@ -25,7 +25,7 @@ The table has one row per component, with these columns:
 | --- | --- |
 | Component | Name used in the plan. |
 | Responsibility | One sentence on what it owns and what it must not do. |
-| Technology | The choice, with the reason in a clause. Say whether it is a requirement or a delegated choice. |
+| Technology | The choice, with the reason in a clause. Say whether it is a Requirement or a Delegated choice, and give the reason. |
 | Outcome served | Which outcome in the brief it exists for. |
 | Skeleton | Yes, or the milestone that brings it. |
 
@@ -79,7 +79,7 @@ For each gap, rewrite the criterion, add an end-to-end check, name the exclusion
 
 **2. Traceability.** Every outcome and success criterion in the brief maps to a milestone and to an acceptance check. Every component has an outcome. Every exclusion appears in the plan's "Not included" parts, and nothing in the plan breaks one.
 
-**3. Labels.** No example, proposal or inferred preference is written as a requirement. Every delegated choice has a reason.
+**3. Labels.** No example, proposal or inferred preference is written as a requirement. Every delegated choice has the ledger status and a reason, and none is described as something the owner asked for.
 
 **4. Consistency.** Component names, milestone names and the skeleton marks match between the diagram, the table and the plan.
 
@@ -87,4 +87,4 @@ For each gap, rewrite the criterion, add an end-to-end check, name the exclusion
 
 ## Present to the owner
 
-Open with what you built and the one decision you most need from them. Then list what you decided on their behalf, what the self-review changed and what you left open. Do not paste the whole documents into the message.
+Open with what you built. If a decision still needs the owner, say which one matters most and give your recommendation. If none does, say so, ask for no approval and invent no decision. Then list what you decided on their behalf, what the self-review changed and what you left open. Do not paste the whole documents into the message.
