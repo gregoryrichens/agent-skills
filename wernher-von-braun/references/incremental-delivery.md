@@ -1,14 +1,11 @@
 # Incremental delivery
 
-Build a usable version of the agreed features first, then deepen them and add more. Do not build the finished version of one component at a time.
+When designing build plans for applications or features, you will use an incremental approach.
 
-## The first milestone
+The goal is to build the minimum viable version of a feature first, and then add robustness (security, auth, clean code, edge cases, scale considerations) and new features. Features should be added in order of priority. A helpful analogy is first to build a walking skeleton, and then add muscle, sinew, organs, etc. which enable the "being" to perform functions other than walking (running, talking, etc.).
 
-- Every feature the owner agreed for the first version works end to end, together, for the real user. Simplify depth, never scope: a feature may be plain, slow or manual behind the scenes, but it does its job. Dropping or stubbing one needs the owner's decision, and the plan says so.
-- The plan says what the milestone does for each agreed feature.
-- Include the safeguards that make the first release safe for real users, judged from the actual risks, constraints and agreed requirements: for example who may see or change data, where secrets live, protection against loss, safe handling of irreversible actions and a test of the main flow, where they apply. Give each an acceptance criterion. Defer optional hardening, such as scale and polish, until evidence warrants it.
-- Every milestone is usable on its own.
+The goal is NOT to build an application by subdividing it into component pieces and building the advanced, final versions of each piece one at a time.
 
-## After it
+Each milestone in a build plan must be something a user can use on its own.
 
-Plan the evolution of agreed features and any new features, prioritised by the owner's goals, the value added and the evidence so far. Keep new features proposals until the owner agrees them. After each milestone, reorder by what was learned about use, failures, feedback and surprises. Removing an agreed feature or an exclusion is the owner's decision.
+The first milestone includes a working version of every feature the owner agreed for the first release, with the safeguards needed to make it safe to put in front of real users. Leave the rest of the robustness work for later. After each milestone, use what you learn to reprioritise the improvements and new features that remain.

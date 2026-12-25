@@ -15,8 +15,4 @@ Name the choices that are hard to reverse, with the alternatives you weighed. Pl
 
 Plan in milestones. For each, say what its user can do afterwards, what it delivers, what it leaves out and what the evidence afterwards could change. Write acceptance criteria as things a person does and sees through the real flow.
 
-Check every criterion by asking how an engineer could meet it and still build the wrong product, and fix the criterion. For example, "the list shows invoices due soon" passes on a list of any invoices. "With one invoice due in six days and one in eight, the list shows only the first" does not.
-
-## Before presenting
-
-Read both as the lead would, without having heard the conversation. Fix anything you would have to guess, any component without a purpose, any contradiction between the two, and any requirement or exclusion that is missing from the plan.
+Check every criterion against the owner's actual objective by asking how an engineer could meet it and still build the wrong product, and fix the criterion. For example, "the list shows invoices due soon" passes on a list of any invoices. "With one invoice due in six days and one in eight, the list shows only the first" does not.
