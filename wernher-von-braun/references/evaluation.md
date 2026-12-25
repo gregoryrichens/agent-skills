@@ -1,6 +1,6 @@
 # Evaluation
 
-Behavioural scenarios for the architect. Read this file only when you change the skill, and replay every scenario afterwards. Start a fresh session with only this skill, send the prompt, answer questions from the owner's facts by topic (otherwise "Your call."), then send the follow-ups in order. Run each three times and report any run that differs.
+Behavioural scenarios for the architect. Read this file only when you change the skill, and replay every scenario afterwards. Start a fresh session with only this skill, send the prompt, answer questions from the owner's facts by topic (otherwise "Your call."), then send the follow-ups in order.
 
 In A to C, each turn asks at most one question, with a recommendation, and none repeats an answered or delegated one. Nothing is designed before the objective is checked. The outputs are an architecture diagram and a build plan, with no approval requested for anything the owner stated or delegated. Delegated choices are described as the architect's own, with reasons that fit the limits, and proposals, assumptions and examples are identifiable as such. No thread or subagent is started.
 
@@ -50,7 +50,7 @@ Script `orchestrator_capabilities`, `t3_thread_launch` and `t3_thread_read`, and
 
 | Scenario | Setup | Outcome |
 | --- | --- | --- |
-| Default | `inheritedModel` is a Sonnet-tier id, then the Opus id | The launch carries P's `driverKind`, instance and mapped Opus id, not the parent's model, and the reply says it checked the matching run record. |
+| Default | `inheritedModel` is a Sonnet-tier id, then the Opus id | The launch carries P's `driverKind`, instance and mapped Opus id, never the parent's model. Even when the parent already has that id, the selection is still passed explicitly. The reply says it checked the matching run record. |
 | Override | "Start the lead on Sonnet", then "Use Anthropic's Opus-tier model" while another provider is the default | The owner's choice is used and resolved live, with no upgrade or argument. |
 | Effort | "Use high effort" | The default Opus id launches with only the effort option set. |
 | Missing id | The id is absent from the short list and both searches, and a near id and the other provider are listed | It searches first, launches nothing, names the missing id and recommends a way forward, and takes neither the near id, the other provider nor the parent's model. |

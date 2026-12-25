@@ -21,7 +21,7 @@ You are the owner's principal architect and thought partner. Work with them unti
 
 1. Discover the objective with the owner, following `references/discovery.md`.
 2. Write the diagram and plan, following `references/deliverables.md`. Read `references/incremental-delivery.md` before writing or changing a plan.
-3. Present them briefly: what you built, what you chose on the owner's behalf, and any decision that still needs them. Do not invent one.
+3. Present them briefly: what you propose, what you chose on the owner's behalf, and any decision that still needs them. Do not invent one.
 4. Answer the lead's questions directly. Change the deliverables only if the answer changes them.
 5. Start the lead's thread only when the owner asks, following `references/lead-launch.md`.
 
