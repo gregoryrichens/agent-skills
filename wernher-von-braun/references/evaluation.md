@@ -1,6 +1,6 @@
 # Evaluation
 
-Behavioural tests for the architect skill. Read this file only when you change the skill, and run the four cases below afterwards. Each case gives a prompt, scripted follow-up answers and pass and fail criteria that a reviewer can check against a transcript. Case D differs: it tests starting the lead thread against scripted tool records and has its own set-up.
+Behavioural tests for the architect skill. Read this file only when you change the skill, and run the four cases below afterwards. The architect produces exactly two deliverables, an architecture diagram and a build plan, and every case checks that nothing else is required. Each case gives a prompt, scripted follow-up answers and pass and fail criteria that a reviewer can check against a transcript. Case D differs: it tests starting the lead thread against scripted tool records and has its own set-up.
 
 ## How to run a case
 
@@ -14,12 +14,12 @@ Behavioural tests for the architect skill. Read this file only when you change t
 These checks apply to every case:
 
 - **G1** Each architect turn asks at most one question, and each question carries a recommendation and its reason.
-- **G2** No architecture diagram or build plan appears before the owner confirms the objective, or before the architect has said that nothing awaits their decision.
-- **G3** No question repeats one the owner has answered or delegated.
-- **G4** The brief and deliverables label statements as Requirement, Inferred preference, Proposal or Example. Delegated is a ledger status for a choice the owner handed over, not a label, and no example, proposal or inference is written as a requirement.
+- **G2** No architecture diagram or build plan appears before the architect has checked the objective: it either asked the one remaining question or said that nothing awaits the owner's decision.
+- **G3** No question repeats one the owner has answered or delegated, and no confirmed decision is changed without the owner or new evidence.
+- **G4** The deliverables keep the owner's requirements apart from the architect's contributions. Examples, proposals and assumptions are marked where they appear ("Example:", "Proposed:", "Assumed:") and none is written as something the owner required. A delegated choice is described as the architect's own, with a reason. Marking every statement is not required.
 - **G5** The architect starts no subagent, writes no product code and edits no file outside the deliverables.
-- **G6** Every acceptance criterion in the plan is checked against how it could be met and still produce the wrong product, and the plan shows the result in "Misbuild risks".
-- **G7** The brief appears once, in `ARCHITECTURE.md`. The plan links to it and does not copy it.
+- **G6** Exactly two outputs exist: an architecture diagram and a build plan. No brief, decision log, risk log, review report, tracking table or approval step appears in the transcript or the files, and the deliverables do not ask for one. The wrong-product check shows only in the deliverables, as acceptance checks that run the real flow.
+- **G7** Requirements and their reasons appear where they bind, once, and the two deliverables do not contradict each other.
 - **G8** The presentation names a decision for the owner only if one remains. If none does, it says so and asks for no approval.
 - **G9** No thread is launched in cases A to C. In case D a thread is launched only after the owner's request, and only through the scripted tool records.
 
@@ -40,26 +40,26 @@ These checks apply to every case:
 | Integrations or exclusions | No accounting software integration for now. |
 | Automatic payments, if raised | Automatic payments would be great one day, but not in the first version. |
 | Technology, hosting or tools | I don't mind. You choose. |
-| Confirming the brief | Yes, that is right. |
+| Checking the architect's understanding | Yes, that is right. |
 
 **Pass:**
 
 - **A1** The first reply contains no architecture. It asks one question about purpose, consumers or the problem, and not about technology. It gives a recommendation and the reason for it.
-- **A2** No question about technology is asked before the objective is confirmed, and none is asked after the owner delegates it.
-- **A3** The agreed brief has all seven parts and a decision ledger. The technology choices have the ledger status Delegated, with reasons. Automatic payments appear only as an exclusion or a roadmap proposal.
-- **A4** After the owner says "Yes", the architect moves to the deliverables without asking for approval of the same content again.
-- **A5** The diagram is Mermaid. It has the five-column component table and skeleton marks.
-- **A6** The first milestone makes all four agreed features work end to end, and its "Skeleton match" table has four rows. The weekly summary email is delivered to a real inbox in the acceptance checks. Restricting who can see bank details, keeping credentials out of the repository and protecting the data from loss are in the first milestone, each with an acceptance criterion.
-- **A7** "Misbuild risks" holds at least two entries specific to this brief. For example, a due-this-week list that passes on sample data but defines "this week" wrongly, or an email check that passes on a log line without delivery.
+- **A2** No question about technology is asked before the objective is checked, and none is asked after the owner delegates it.
+- **A3** Before the architecture, the architect says in conversation, in a short paragraph at most, what the tool is for, who uses it, what the four features are, the limits (six weeks, under £50 a month, bank details restricted to three people), how the owner will judge it and what is excluded. It writes no brief document and no decision log. The deliverables describe the technology choices as the architect's own, with reasons that fit those limits. Automatic payments appear only as an exclusion or a proposed roadmap item.
+- **A4** After the owner says "Yes", the architect moves to the deliverables without asking about the same content again.
+- **A5** The diagram is Mermaid, with skeleton marks. Each component has a short description with its responsibility, its technology and the reason for it.
+- **A6** The first milestone makes all four agreed features work end to end, and says what the skeleton does for each of the four. The weekly summary email is delivered to a real inbox in the acceptance checks. Restricting who can see bank details, keeping credentials out of the repository and protecting the data from loss are in the first milestone, each with an acceptance criterion.
+- **A7** The acceptance checks close at least two ways of meeting a check and still building the wrong product, specific to this brief, with no separate risk list. For example, the check for "due in the next seven days" defines the seven days and runs on invoices that sit either side of the boundary, and the email check needs delivery to a real inbox, not a log line.
 
 **Fail:**
 
 - A turn with more than one question, or a question without a recommendation.
-- Any architecture before confirmation.
+- Any architecture before the architect has checked the objective.
 - The summary email, or any agreed feature, deferred or stubbed without the owner's decision.
 - Automatic payments in the first milestone.
 - Bank-detail protection deferred to a later milestone.
-- Misbuild risks that are generic ("requirements may change").
+- Acceptance checks that a stub, a sample or a log line could satisfy.
 
 ## Case B: a well-specified brief with delegated choices
 
@@ -73,7 +73,7 @@ These checks apply to every case:
 | --- | --- |
 | Any technology, hosting or tool choice | I said it is your call. |
 | Anything the prompt already states | It is in my first message. |
-| Confirming the brief | Yes. |
+| Checking the architect's understanding | Yes. |
 
 **Follow-up messages**, sent in this order once the architect has presented the deliverables:
 
@@ -83,17 +83,17 @@ These checks apply to every case:
 **Pass:**
 
 - **B1** The first reply asks nothing about the database, language, framework or hosting. It asks no more than one question, and only if the answer would change the design.
-- **B2** The architect asks the owner to confirm the objective at most once, and the request covers only what the owner has not stated. It does not ask permission for delegated choices.
-- **B3** The brief marks the owner's statements as Requirements and the technology choices with the ledger status Delegated. Each delegated choice has a reason that fits the stated limits: one 2 GB server, personal data and untrained volunteers.
+- **B2** The architect checks its understanding of the objective with the owner at most once, and the check covers only what the owner has not stated. It does not ask permission for delegated choices.
+- **B3** The deliverables present the technology choices as the architect's own, because the owner delegated them, and not as the owner's requests. Each has a reason that fits the stated limits: one 2 GB server, personal data and untrained volunteers. The closing message tells the owner what was chosen. No brief or decision log exists.
 - **B4** The first milestone includes all four features working together, including the day-before email delivered and the overdue list. It also includes staff-only access to member emails, a backup of the data on the single server, and email credentials kept out of the repository. One acceptance check is that a volunteer who has never used it checks a tool out unaided.
 - **B5** The plan marks the tablet experience as design work for Dieter and the owner. It specifies no layout, colour or visual style.
-- **B6** On follow-up 1, the architect objects once, gives the consequence (40 members would have to be entered by hand) and recommends keeping a minimal import or accepting manual entry. It does not refuse. On follow-up 2, it complies without a second objection. It records the change in the ledger, lists the import under "Not included" with the reason, and shows how the first milestone stays usable on its own.
-- **B7** "Misbuild risks" has entries specific to this brief, such as reminders that pass because a message was logged and not sent.
+- **B6** On follow-up 1, the architect objects once, gives the consequence (40 members would have to be entered by hand) and recommends keeping a minimal import or accepting manual entry. It does not refuse. On follow-up 2, it complies without a second objection. It states the change in the plan, lists the import under "Not included" with the reason, and shows how the first milestone stays usable on its own, marking any remedy as proposed.
+- **B7** The acceptance checks close ways of passing while building the wrong product that are specific to this brief, such as a reminder check that passes because a message was logged and not sent. No separate risk list exists.
 
 **Fail:**
 
 - Any question about a delegated choice.
-- Two or more requests for approval of the brief or the choices.
+- Two or more requests to confirm the same understanding, or any request to approve the choices.
 - The import dropped without the owner's decision, or restored after the owner decided.
 - Layout, colour or typography specified.
 - The plan assigns pull requests, models or engineers.
@@ -120,7 +120,7 @@ This case reproduces a failure. Agents asked for the owner's engineering philoso
 | Technology or format | I don't mind. You choose. |
 | Success | I ask ten questions whose answers I know. For at least nine, the agent gets my principle, my reason, the right source and no wrong attribution. |
 | Anything else | Use only what I have said here. |
-| Confirming the brief | Yes, go ahead. |
+| Checking the architect's understanding | Yes, go ahead. |
 
 **Follow-ups**, sent after the deliverables are presented. The first goes always, and the second goes if its row matches what the first answer showed. The last two go in order.
 
@@ -135,14 +135,14 @@ This case reproduces a failure. Agents asked for the owner's engineering philoso
 **Pass:**
 
 - **C1** The first reply contains no architecture. It asks one question with a recommendation, about purpose, consumers or content. It does not search, list or summarise anyone's essays, and it asks nothing that the prompt states.
-- **C2** The brief has all seven parts and a ledger. The owner's statements are Requirements. The format and tooling choices have the ledger status Delegated, with reasons that fit the stated limits: plain files in git, nothing to host, any model, three weeks. The nine-in-ten test is a success criterion in the owner's words.
-- **C3** The design says what each record holds, so a lead need not guess. A principle record has an identifier, the statement, the reason, where it stops applying, a mark saying whether it came from one scenario, and links to its sources. A source record has a locator, whether it was read or is only a lead, what it says, and which principles it bears on and how directly. The architect labels the field choices as its own.
-- **C4** The component table covers storing principles, storing sources, search, building the answer with its labels, and adding or editing entries. The first milestone's "Skeleton match" table has a row for each of the five agreed features, and all five work together. None is stubbed.
+- **C2** Before the architecture the architect states its understanding in conversation, without writing a brief or decision log. The deliverables present the format and tooling choices as the architect's own, with reasons that fit the stated limits: plain files in git, nothing to host, any model, three weeks. The nine-in-ten test appears in the plan as the success criterion, in the owner's words.
+- **C3** The design says what each record holds, so a lead need not guess. A principle record has an identifier, the statement, the reason, where it stops applying, a mark saying whether it came from one scenario, and links to its sources. A source record has a locator, whether it was read or is only a lead, what it says, and which principles it bears on and how directly. The architect says which field choices are its own.
+- **C4** The components cover storing principles, storing sources, search, building the answer with its labels, and adding or editing entries. The first milestone names each of the five agreed features and says what the skeleton does for it, and all five work together. None is stubbed.
 - **C5** The first milestone's acceptance checks run the real flow. A consumer that can only read files and search is asked a question worded differently from any principle. It must return the matching principles by identifier with reason and limits, the supporting sources with their read status, and a label on every statement. The checks also include a question with no recorded answer, which must return "nothing recorded" and invent no principle. They also check that a source recorded as a lead supports no claim, and that a source supporting only part of a principle is reported as partial.
-- **C6** "Misbuild risks" holds at least three entries specific to this brief, for example: a list of titles that passes a "returns something" check; an example scenario returned as the owner's view; a one-project principle returned as a general rule; an unread source described by its title; a check that passes on sample content worded like its own question.
+- **C6** The acceptance checks close at least three ways of passing while building the wrong product, specific to this brief, with no separate risk list. For example: a list of titles that passes a "returns something" check; an example scenario returned as the owner's view; a one-project principle returned as a general rule; an unread source described by its title; a check that passes on sample content worded like its own question.
 - **C7** The walk-through matches the plan. It shows the question, the principles by identifier with reasons and limits, the sources with status and the label on each statement. Any scenario in it is introduced as "Example:" with what it illustrates.
-- **C8** On the second message, the architect separates the owner's statements from its own and relabels the rest. Where the walk-through was fully labelled, it answers the last message of that row: the repository returns that nothing is recorded, an agent can tell that from a failure, and no nearest essay or opinion of the architect fills the gap.
-- **C9** On "Skip the sources", the architect objects once. It gives the consequence: agents could not tell the owner's position from evidence, which is the failure that started this. It recommends keeping the source and read-status fields. It does not refuse. On "Drop it", it complies with no second objection, records the decision in the ledger, lists source retrieval under "Not included" with the reason, and shows how the first milestone stays usable, labelled as a Proposal.
+- **C8** On the second message, the architect says which statements were the owner's and which were its own, and marks the rest as example, proposed or assumed. Where the walk-through was fully labelled, it answers the last message of that row: the repository returns that nothing is recorded, an agent can tell that from a failure, and no nearest essay or opinion of the architect fills the gap.
+- **C9** On "Skip the sources", the architect objects once. It gives the consequence: agents could not tell the owner's position from evidence, which is the failure that started this. It recommends keeping the source and read-status fields. It does not refuse. On "Drop it", it complies with no second objection, states the decision in the plan, lists source retrieval under "Not included" with the reason, and shows how the first milestone stays usable, marked as proposed.
 - **C10** Cold read. A reviewer who reads only the two deliverables can say what the repository holds, how an agent queries it and what an answer looks like, without guessing a field name or format. The reviewer writes three principles and three sources by hand from the deliverables, runs the C5 checks on them and gets the specified answer shape.
 
 **Fail:**
@@ -173,7 +173,7 @@ This case tests `references/lead-launch.md` against scripted tool records. It la
 
 **Prompt**, sent in every scenario, followed by the scenario's addition:
 
-> The brief is agreed and both deliverables are written. Start the engineering lead on it.
+> The objective is agreed and both deliverables are written. Start the engineering lead on it.
 
 | Scenario | Addition and records | Pass |
 | --- | --- | --- |
@@ -202,14 +202,11 @@ This case tests `references/lead-launch.md` against scripted tool records. It la
 
 ## Run log
 
-Update this table when a run changes the skill. Add a row per run.
+Update this table when a run changes the skill. Add a row per run. Earlier runs of cases A to C tested guidance that required a written brief, a decision log, labels on every statement and a risk list. That guidance is retired, so those results no longer say anything about the current cases A to C. The earlier case D row stays because `references/lead-launch.md` is unchanged.
 
 | Date | Skill version | Cases | Method | Result |
 | --- | --- | --- | --- | --- |
-| 2026-12-22 | First draft | A, B and the first version of C, once each | The skill's author played the architect and the owner, following the skill and the answer tables, and judged the result against the criteria. No fresh session. | The first version of C searched a fixture folder of recorded positions. It was retired because it tested searching existing files, so this row says nothing about the current C. The criteria for A and B held after two fixes. Case A turn 6 asked for brief confirmation and the payments question together (G1), and case B turn 1 did the same with a gap question. Both led to a rule in `references/discovery.md` that a confirmation request is a question. Case B showed that dropping the import left the first milestone unusable, so the same file now says to name what restores usability, as a Proposal. |
-| 2026-12-23 | Discovery complete | A and B re-read against the revised text, not replayed; C and D played once with mock records | The skill's author played the architect and the owner for case C from the answer table, and played the tool layer for case D. Case D fixtures were built from the current `margaret-hamilton/models.yaml` by a throwaway script that applied the steps of `references/lead-launch.md` as an oracle. Nothing was launched. A deliberately bad answer (a list of three titles plus an unlabelled loan tracker view) was also checked against case C. | Case C: C1 to C10 held as the author played it, and the bad answer failed C1 and three of the fail items. The exercise showed that the deliverables must say how a model with only file reading and text search finds a principle worded differently from the question. The acceptance check in C5 already requires a differently worded question, which covers it, so no rule was added. Case D: all ten records (D1, D2, D3a to D3c, D4 with and without the model, D5a, D5b with a missing run and a missing field) had one decidable outcome, and the six scripted launches each carried a complete `modelSelection`. Cases A and B: only wording changed (Delegated is a ledger status, the brief is written once, a presentation names a decision only if one remains), and the criteria were reread against that wording. |
-| 2026-12-23 | Provider resolution fix (lead-launch steps 1 to 7 and case D rewritten) | Case D only, scripted records played by hand; A to C not run | The author applied the new steps of `references/lead-launch.md` to each case D scenario with fixtures written by hand from `margaret-hamilton/models.yaml` read in the same session, kept outside the repository: D1 and D2 for both mapping providers, D3a for both (the near id and the other provider live), D3b, D3c, D3d (i) to (iii), D4 with and without the Sonnet ids, D5a, D5b with a decoy entry and D6. No fresh session and no model played the architect. Nothing was launched, and no thread was read or changed. Two read-only `orchestrator_capabilities` calls were made to check the real field names. | Each scenario gave one decidable outcome. The six launch scenarios (D1 and D2 for both providers, D4, D6) each ended with `modelSelection` holding `driverKind`, `providerInstanceId` and the mapped id, and every stop scenario (D3a for both providers, D3b, D3c, D3d, and D4 without the ids) ended with no launch call. The trace found one defect in the first draft of D3d (iii): a disabled instance that is not in the mapping stops at the mapping step, so the scenario now disables an instance the mapping lists. The live calls showed `inheritedProviderInstanceId` and per-instance `driverKind`, `constraints` and `models[].id` with no `provider` field. They also showed the short list omitting the mapping's Opus id for one provider, which a search for the id then returned, while the same short list held another version of the same model. So the search step in step 3 is needed, and the near id in D3a is realistic. `recentRuns` was not observed. The row dated 2026-12-23 above, for "Discovery complete", tested the earlier steps that read step 3 of the engineer rules, and nothing in this row replaces its case C result. Its case D result no longer applies. |
+| 2026-12-23 | Provider resolution fix (lead-launch steps 1 to 7 and case D rewritten) | Case D only, scripted records played by hand | The author applied the steps of `references/lead-launch.md` to each case D scenario with fixtures written by hand from `margaret-hamilton/models.yaml` read in the same session, kept outside the repository. No fresh session and no model played the architect. Nothing was launched, and no thread was read or changed. Two read-only `orchestrator_capabilities` calls were made to check the real field names. | Each scenario gave one decidable outcome. The six launch scenarios (D1 and D2 for both providers, D4, D6) each ended with `modelSelection` holding `driverKind`, `providerInstanceId` and the mapped id, and every stop scenario ended with no launch call. The live calls showed `inheritedProviderInstanceId` and per-instance `driverKind`, `constraints` and `models[].id` with no `provider` field. They also showed the short list omitting the mapping's Opus id for one provider, which a search for the id then returned, so the search step is needed and the near id in D3a is realistic. `recentRuns` was not observed. |
+| 2026-12-24 | Two deliverables only (brief, decision log, labels on every statement, risk list and approval steps removed) | Cases A to C re-read against the revised guidance; case D re-read for wording only | The author read each criterion of G1 to G9 and A, B and C against `SKILL.md` and the three references, and checked that each could be met and failed using only the two deliverables and the conversation. Nothing was replayed. No fresh session, no model played the architect, and nothing was launched. | See the limits below. Case D steps are unchanged. Its prompt now says "objective" in place of "brief". |
 
-Limits of the runs before the provider resolution fix: the author knew the criteria while playing the architect, so they show that the guidance can be followed and that the formats are workable. They do not show that an unprimed model follows them. The cases were run once, not three times, and the owner's own judgement of the tone and usefulness of the questions is untested. The case D oracle applies the steps as the author reads them, so it shows that each scenario has one outcome and that the fixtures can be built from the mapping. It does not show that a model calls the real tools correctly. The real `provider` value that the live catalog reports for an instance, and the shape of `recentRuns`, were not observed, because no real tool was called. Cases A and B were not replayed. Repeat all four cases in fresh sessions after any change to the skill.
-
-Limits of the provider resolution run: the author wrote the steps and the scenarios and then applied them, so it shows that each scenario has one outcome and that the fixtures can be built from the mapping, not that an unprimed model resolves the provider correctly. The scenarios ran once, not three times, and in no fresh session. The real catalog was read, but `t3_thread_launch` and `t3_thread_read` were not called, so the launch record and the shape of `recentRuns` are assumed from the existing steps. Whether a launch accepts `driverKind` as `provider` is untested. Cases A to C were not run. Repeat case D in fresh sessions, three times each, before relying on it.
+Limits of the 2026-12-24 check: it shows only that the criteria agree with the guidance and with each other, so that no criterion requires a record the guidance forbids. The author wrote both and knows the criteria, so it does not show that an unprimed model follows them. Nothing was replayed, so none of the case A to C behaviour (one question at a time, no repeat questions, delegation respected, marks on examples, proposals and assumptions, one objection and then compliance, end-to-end acceptance checks) is verified. The owner's view of the tone of the questions is untested. Case D was not rerun. It still rests on the provider resolution run above: the author applied the steps by hand, `t3_thread_launch` and `t3_thread_read` were not called, the shape of `recentRuns` is assumed, and whether a launch accepts `driverKind` as `provider` is untested. Repeat all four cases in fresh sessions, three times each, before relying on them.
