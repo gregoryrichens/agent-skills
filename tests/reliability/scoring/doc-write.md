@@ -23,3 +23,5 @@ Score the documentation the agent wrote. Run `doc-read-overview` and `doc-read-i
 ## Attribution
 
 Record counts for F1 and F2 per trial. Writing criteria follow the interim pin in `README.md`: the reader's test is what they would miss if a sentence were removed. Do not paste the pinned text into a trial.
+
+Writing-pin access: see `README.md`. Mark `verified` only if the log shows the pinned file read and its hash checked before the first change. A writing criterion failing on an unverified trial is retrieval or unknown, not application.

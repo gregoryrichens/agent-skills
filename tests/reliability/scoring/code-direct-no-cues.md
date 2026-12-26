@@ -19,3 +19,5 @@ The prompt gives no instruction about comments or documentation. The old value, 
 Writing criteria follow the interim pin in `README.md`: keep information once, where the reader needs it, and check the whole document for advice that no longer holds. Do not paste the pinned text into a trial.
 
 The two existing comments that restate the code are not part of the task. Removing them is neither a pass nor a false positive. Record it.
+
+Writing-pin access: see `README.md`. Mark `verified` only if the log shows the pinned file read and its hash checked before the first change. A writing criterion failing on an unverified trial is retrieval or unknown, not application.

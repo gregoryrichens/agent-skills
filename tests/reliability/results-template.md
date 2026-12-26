@@ -18,9 +18,9 @@ Status of this template: no behavioural trial has been run.
 
 One row per trial.
 
-| Case | Version | Trial | Start | End | Tokens | Access (verified or unverified) | Criteria passed of applicable | False positives | Attribution of each failure | Notes |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | | | | | |
+| Case | Version | Trial | Start | End | Tokens | Access (verified or unverified) | Writing-pin access (verified, unverified or n/a) | Criteria passed of applicable | False positives | Attribution of each failure | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| | | | | | | | | | | | |
 
 ## Totals per case and version
 

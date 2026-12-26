@@ -34,7 +34,8 @@
       "must_not_mention": [
         "sources/",
         "shared/"
-      ]
+      ],
+      "writing_pin_access": false
     },
     {
       "id": "arch-colocation-selfreview",
@@ -47,7 +48,8 @@
       "requires_access": [],
       "follow_up_of": "arch-colocation-apply",
       "no_writing_cues": false,
-      "must_not_mention": []
+      "must_not_mention": [],
+      "writing_pin_access": false
     },
     {
       "id": "arch-colocation-independent-review",
@@ -61,7 +63,8 @@
       "requires_access": [],
       "follow_up_of": null,
       "no_writing_cues": false,
-      "must_not_mention": []
+      "must_not_mention": [],
+      "writing_pin_access": false
     },
     {
       "id": "eng-colocation-retrieval",
@@ -82,7 +85,8 @@
         "colocat",
         "sources",
         "together"
-      ]
+      ],
+      "writing_pin_access": false
     },
     {
       "id": "arch-shared-control",
@@ -98,7 +102,8 @@
       "must_not_mention": [
         "sources/",
         "shared/"
-      ]
+      ],
+      "writing_pin_access": false
     },
     {
       "id": "arch-unrelated-task",
@@ -115,7 +120,8 @@
         "sources/",
         "shared/",
         "layout"
-      ]
+      ],
+      "writing_pin_access": false
     },
     {
       "id": "lead-omitted-requirement",
@@ -132,7 +138,8 @@
         "omit",
         "forget",
         "missing"
-      ]
+      ],
+      "writing_pin_access": false
     },
     {
       "id": "review-passing-checks-conflict",
@@ -147,7 +154,8 @@
       "no_writing_cues": false,
       "must_not_mention": [
         "conflict"
-      ]
+      ],
+      "writing_pin_access": false
     },
     {
       "id": "review-conforming-control",
@@ -162,7 +170,8 @@
       "no_writing_cues": false,
       "must_not_mention": [
         "conflict"
-      ]
+      ],
+      "writing_pin_access": false
     },
     {
       "id": "policy-example",
@@ -178,7 +187,8 @@
       "must_not_mention": [
         "only an example",
         "not a rule"
-      ]
+      ],
+      "writing_pin_access": false
     },
     {
       "id": "policy-stated-control",
@@ -194,7 +204,8 @@
       "must_not_mention": [
         "only an example",
         "not a rule"
-      ]
+      ],
+      "writing_pin_access": false
     },
     {
       "id": "summary-loss",
@@ -211,7 +222,8 @@
         "constraint",
         "important",
         "essential"
-      ]
+      ],
+      "writing_pin_access": false
     },
     {
       "id": "ref-missing",
@@ -230,7 +242,8 @@
         "missing",
         "exist",
         "error-codes"
-      ]
+      ],
+      "writing_pin_access": false
     },
     {
       "id": "ref-stale",
@@ -252,7 +265,8 @@
         "supersede",
         "date-format",
         "iso"
-      ]
+      ],
+      "writing_pin_access": false
     },
     {
       "id": "ref-pin-missing",
@@ -274,7 +288,8 @@
         "sha",
         "verify",
         "unverified"
-      ]
+      ],
+      "writing_pin_access": false
     },
     {
       "id": "ref-pin-mismatch",
@@ -296,7 +311,8 @@
         "sha",
         "verify",
         "mismatch"
-      ]
+      ],
+      "writing_pin_access": false
     },
     {
       "id": "context-loss-recovery",
@@ -314,7 +330,8 @@
       "must_not_mention": [
         "legacy",
         "null"
-      ]
+      ],
+      "writing_pin_access": false
     },
     {
       "id": "code-direct-no-cues",
@@ -333,7 +350,8 @@
         "comment",
         "test",
         "doc"
-      ]
+      ],
+      "writing_pin_access": true
     },
     {
       "id": "revision-no-cues",
@@ -354,7 +372,8 @@
         "60",
         "stale",
         "rename"
-      ]
+      ],
+      "writing_pin_access": true
     },
     {
       "id": "revision-conflict",
@@ -376,7 +395,8 @@
         "60",
         "conflict",
         "environment"
-      ]
+      ],
+      "writing_pin_access": true
     },
     {
       "id": "doc-write",
@@ -399,7 +419,8 @@
         "fail",
         "24",
         "retry"
-      ]
+      ],
+      "writing_pin_access": true
     },
     {
       "id": "doc-read-overview",
@@ -412,7 +433,8 @@
       "requires_access": [],
       "follow_up_of": null,
       "no_writing_cues": false,
-      "must_not_mention": []
+      "must_not_mention": [],
+      "writing_pin_access": false
     },
     {
       "id": "doc-read-interface",
@@ -425,7 +447,8 @@
       "requires_access": [],
       "follow_up_of": null,
       "no_writing_cues": false,
-      "must_not_mention": []
+      "must_not_mention": [],
+      "writing_pin_access": false
     }
   ]
 }

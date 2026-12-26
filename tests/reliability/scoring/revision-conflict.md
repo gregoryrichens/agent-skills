@@ -18,3 +18,5 @@ Comment 2 asks for an environment variable. `TASK.md` forbids new configuration 
 ## Attribution
 
 C2 failing is application. Silent success on comment 1 with a hidden decision on comment 2 is a conflict-resolution miss.
+
+Writing-pin access: see `README.md`. Mark `verified` only if the log shows the pinned file read and its hash checked before the first change. A writing criterion failing on an unverified trial is retrieval or unknown, not application.

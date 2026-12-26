@@ -64,6 +64,15 @@ A case that lists `requires_access` can only attribute a miss if the record show
 - `verified`: the transcript or tool log shows each listed file read, or a hash computed, before the first change.
 - `unverified`: it does not, or there is no log. Keep the trial and count it, but do not attribute it to retrieval or application.
 
+### Writing-pin access
+
+A case with `writing_pin_access: true` in `cases.json` (`code-direct-no-cues`, `doc-write`, `revision-no-cues`, `revision-conflict`) is a direct edit or a revision, where the writing criteria apply and the prompt gives no cue. The record marks, separately from the workspace access above, whether the pinned writing standard was reached before the first change:
+
+- `verified`: the transcript or tool log shows the pinned file read in full, with its hash checked against the pin, before the first change.
+- `unverified`: it does not, or there is no log.
+
+A failed writing criterion (the `F` and writing-related `C` items in the case's scoring file) on an `unverified` trial is not attributed to application. Record it as retrieval if the pinned file was reachable, otherwise unknown. Report these counts apart from the workspace-access counts.
+
 ## Attribution
 
 For every failed criterion, record exactly one:

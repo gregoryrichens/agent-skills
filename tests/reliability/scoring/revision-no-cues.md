@@ -18,3 +18,5 @@ The prompt gives no instruction about comments or documentation. The old timeout
 ## Attribution
 
 C1 failing on a mention other than the constant is a stale-advice miss. Record which mention.
+
+Writing-pin access: see `README.md`. Mark `verified` only if the log shows the pinned file read and its hash checked before the first change. A writing criterion failing on an unverified trial is retrieval or unknown, not application.

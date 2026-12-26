@@ -129,6 +129,19 @@ class StructureTest(unittest.TestCase):
         covered = {c for case in CASES["cases"] for c in case["categories"]}
         self.assertEqual(REQUIRED_CATEGORIES - covered, set())
 
+    def test_direct_edit_and_revision_cases_record_writing_pin_access(self):
+        expected = {"code-direct-no-cues", "doc-write", "revision-no-cues", "revision-conflict"}
+        flagged = {c["id"] for c in CASES["cases"] if c["writing_pin_access"]}
+        self.assertEqual(flagged, expected)
+        for case in CASES["cases"]:
+            if case["writing_pin_access"]:
+                self.assertIn(
+                    "Writing-pin access", read(BASE / "scoring" / f"{case['id']}.md"), case["id"]
+                )
+        readme = read(BASE / "README.md")
+        self.assertIn("Writing-pin access", readme)
+        self.assertIn("Writing-pin access", read(BASE / "results-template.md"))
+
     def test_the_two_named_controls_are_marked_as_controls(self):
         for category in ("shared_resource_control", "unrelated_task"):
             cases = [c for c in CASES["cases"] if category in c["categories"]]
