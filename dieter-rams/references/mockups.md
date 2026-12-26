@@ -168,8 +168,8 @@ Example of a finished record:
 Calm, data-first, quiet. Canvas #f6f5f1, surface #ffffff, text #1b1f23, one teal accent #0f766e for the primary action and the active filter. Inter at 14 px for body. 4 px spacing grid, dense rows. No gradients, no second accent.
 
 ## Interaction notes and acceptance criteria
-- Typing "zzz" in the search shows "No bookings match ‘zzz’" and a "Clear search" button.
-- "Clear search" empties the field, restores the full list and moves focus to the search field.
+- Typing "xyz" in the search shows "No bookings match ‘xyz’" and a "Clear search" button.
+- Pressing "Clear search" empties the field, brings back the full list and puts focus on the search field.
 
 ## Open items
 - Inter is not installed in the capture image, so type was checked in a fallback face.
