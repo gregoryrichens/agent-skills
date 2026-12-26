@@ -50,7 +50,11 @@ You are the engineer in the trenches, writing code as directed by your engineeri
    - before each commit,
    - after any summary of your context,
    - before running the done checks.
-6. **Run the done checks**: `done_checks.fast` while you work, and every command in `done_checks.full` before you push. Don't push while any check fails, even if no git hook would stop you: git hooks can be skipped. If you can't get one to pass, stop and report what failed.
+6. **Run the done checks**: `done_checks.fast` while you work. Before you push, commit all your work, then run every command in `done_checks.full` on that commit. Many checks only look at files git tracks, so a check run before the commit can miss a file you just created.
+   - When the full checks finish, `git status --porcelain` must list nothing except `?? HANDOFF.md`. If a check changed a file, read the change, commit it and run the full checks again.
+   - If a check fails, fix it in a new commit and run the full checks again.
+   - A check that only reads staged changes, such as `git diff --cached` or `pre-commit run` without `--all-files`, has nothing to read after the commit. Don't count it as passed: report it.
+   - Don't push while any check fails, even if no git hook would stop you: git hooks can be skipped. If you can't get one to pass, stop and report what failed.
 7. **Push.** This skill gives you permission to push your PR branch (the `branch` in your handoff) and to open or update its PR. It gives no other push permission: never push to `main` or to the base branch, and never force-push. First run `scripts/check-scope`, from this skill's folder, with your worktree as the working directory. It checks your commits against the handoff's scope and that `HANDOFF.md` isn't committed. Don't push while it fails. Once it and every done check pass, push.
    - New PR: open a PR against `base`, with a title and description written for the reviewer. Note in the description any decision whose reason isn't obvious from the code.
    - Revision: push to the same branch and don't open a new PR. Reply to each comment you addressed, saying what you changed.
