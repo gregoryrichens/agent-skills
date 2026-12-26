@@ -176,6 +176,6 @@ Example: the approval summary at the top of `bookings/bookings.md`:
 
 ## Limits
 
-- Designs live only in the sandbox. Deleting the sandbox deletes them and their history. A backup is tracked in https://github.com/gregoryrichens/agent-skills/issues/32.
+- Designs live only in the sandbox. Deleting the sandbox deletes them and their history. A backup is tracked in [issue 32](https://github.com/gregoryrichens/agent-skills/issues/32).
 - OpenDesign must be running for anyone to read a design.
 - Whether a label shows in OpenDesign's own version-history panel in the browser is unchecked. The commands above read it from the API.
