@@ -31,7 +31,36 @@ Only after step 2. Any difference between design and guide is a finding of its o
 
 - Measure at the true viewport. Headless Chromium reports a window width of at least 500 px even when asked for 390, so a width-dependent measurement taken in a 390 px window is wrong. Load the page in an iframe of exactly 390 px inside a scratch wrapper page, start Chromium with `--allow-file-access-from-files`, and confirm that `innerWidth` reads 390. Screenshots at `--window-size=390,844` are accurate.
 - Flows run from an injected script, as step 7 of `references/mockups.md` describes. After each action, wait a tick before reading `document.activeElement`: the browser corrects focus after an element is hidden.
-- Run axe-core for detectable accessibility issues when the container has it or the application ships it. The container has no network, so mount the file read-only. If axe-core can't run, write "automated accessibility check not run" in the report.
+- Run axe-core for detectable accessibility issues, as below. It supplements the manual checks and never replaces them.
+
+**Automated accessibility check.** The container has no axe-core and no network, so fetch a pinned release once, outside the repo and the application, and mount it read-only. Never install it with npm.
+
+```bash
+AXE=~/opendesign-work/axe && mkdir -p "$AXE" && cd "$AXE"
+curl -sSfO https://registry.npmjs.org/axe-core/-/axe-core-4.14.1.tgz
+echo "sha512-$(openssl dgst -sha512 -binary axe-core-4.14.1.tgz | base64 -w0)"   # must equal the line below
+# sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==
+tar -xzf axe-core-4.14.1.tgz package/axe.min.js --strip-components=1 && rm axe-core-4.14.1.tgz
+```
+
+If the two values differ, delete the download and don't use it. Later reviews reuse `axe.min.js`. Then run it on a scratch copy of the page under review. `run-axe.js` writes the violations into the page:
+
+```bash
+cat > "$OUT/run-axe.js" <<'JS'
+axe.run(document).then(r => {
+  const pre = document.createElement('pre');
+  pre.id = 'axe-result';
+  pre.textContent = JSON.stringify(r.violations.map(v => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.map(n => n.target.join(' ')) })));
+  document.body.append(pre);
+});
+JS
+sed -i 's|</body>|<script src="file:///axe/axe.min.js"></script><script src="run-axe.js"></script></body>|' "$OUT/page.html"
+docker run --rm --network none -v "$OUT":/w:ro -v "$AXE":/axe:ro "$IMG" "$CHROME" \
+  --headless --dump-dom --virtual-time-budget=5000 --no-sandbox \
+  file:///w/page.html 2>/dev/null | grep -o '<pre id="axe-result">.*</pre>'
+```
+
+`$IMG` and `$CHROME` are as in step 6 of `references/opendesign.md`, and `$OUT` is the scratch folder holding the copy. An empty list `[]` means axe found nothing; it is not proof the page is accessible. Make each violation a finding in the format of step 4, with axe's rule `id` as the rule (`bookings/success/image-alt`) and the selector as evidence. Run it in each reachable state. If the fetch or the run fails, write "automated accessibility check not run" in the report, with the reason.
 
 **Check, at each viewport and in each reachable state:**
 
@@ -78,7 +107,6 @@ Viewports 1280 and 390 px. Theme: light. States: success, empty search, error, l
 - Evidence: `/tmp/review/narrow.png`; measured right edge 437.
 - Correction: let the toolbar wrap (`flex-wrap: wrap`) and drop `overflow: hidden`.
 
-### Material inconsistency
 **bookings/success/focus-return** (both viewports)
 - Breaks: guide G-INT-1; design version 5 notes ("Close returns focus to Filters").
 - Expected: focus on "Filters" after "Close".
@@ -86,11 +114,13 @@ Viewports 1280 and 390 px. Theme: light. States: success, empty search, error, l
 - Evidence: `document.activeElement` is `close-panel (hidden)` after the panel closes.
 - Correction: call `filters.focus()` in the close handler.
 
+### Material inconsistency
+None.
+
 ### Suggestions
 - **bookings/success/row-density:** rows could use 12 px padding to show five bookings at 390 px. Taste, no clause.
 
 ### Unverified
 - Loading and error states: the build ignores `#state=loading` and `#state=error`, so there was no way to reach them.
-- Screen-reader announcements.
-- Automated accessibility check not run: axe-core isn't in the container.
+- Screen-reader announcements. axe-core reported no violations in the success and empty-search states, but it does not cover them.
 ```
