@@ -78,7 +78,7 @@ Notes:
 
 OpenDesign ships a stdio MCP server: `od mcp --daemon-url <url>`. It talks to a running daemon over HTTP and sends no credentials, so the daemon URL must be loopback (`http://127.0.0.1:7456`). Run the agent inside the sandbox, next to the daemon.
 
-Register the server with each agent tool's own command. All three get the same server, set once in `SERVER` and `DATA` below: OpenDesign's MCP command, run by the pinned Node.js from step 0 (stored as its full path), with `OD_DATA_DIR` pointing at the data folder.
+Register the server with each agent tool's own command:
 
 ```bash
 . ~/opendesign-runtime/env.sh   # step 0: puts the pinned Node.js first on PATH
@@ -89,21 +89,9 @@ codex mcp add open-design --env "$DATA" -- "${SERVER[@]}"
 agy mcp add --env "$DATA" open-design "${SERVER[@]}"
 ```
 
-Each command writes the tool's standard user configuration: `~/.claude.json`, `~/.codex/config.toml` and `~/.gemini/config/mcp_config.json`. Don't use `od mcp install antigravity`: OpenDesign 0.27.4 writes it to `~/.gemini/antigravity/mcp_config.json`, an older location that Antigravity 1.6.3 doesn't read.
+Each command writes the tool's standard user configuration. Don't use `od mcp install antigravity`: it writes to `~/.gemini/antigravity/`, which Antigravity doesn't read.
 
-**Checks.** Claude Code and Codex verified 22 December, Antigravity 26 December. Each tool, from a fresh session asked to call `list_projects` and print the names, printed `Bookings list test`:
-
-```bash
-claude -p "<prompt>" --allowedTools mcp__open-design__list_projects
-codex exec --skip-git-repo-check "<prompt>"
-agy -p "<prompt>" --dangerously-skip-permissions
-```
-
-To list what is registered without starting a model session: `claude mcp list`, `codex mcp list`, `agy mcp list`.
-
-**Undo:** `claude mcp remove --scope user open-design`, `codex mcp remove open-design`, `agy mcp remove open-design`.
-
-**An agent tool installed later:** register the same server with that tool's own MCP command, run its list command and a fresh-session `list_projects` check, then add its command to the block above.
+Check with `claude mcp list`, `codex mcp list` or `agy mcp list`. Remove with `claude mcp remove --scope user open-design`, `codex mcp remove open-design` or `agy mcp remove open-design`. For an agent tool installed later, register the same server with its own MCP command.
 
 What goes through MCP, and what does not:
 
