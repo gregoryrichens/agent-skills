@@ -78,8 +78,6 @@ Notes:
 
 OpenDesign ships a stdio MCP server: `od mcp --daemon-url <url>`. It talks to a running daemon over HTTP and sends no credentials, so the daemon URL must be loopback (`http://127.0.0.1:7456`). Run the agent inside the sandbox, next to the daemon.
 
-**Decision (the owner's):** every Dieter session has the `open-design` server, whatever model or agent tool runs it. So it is registered in the user configuration of each agent tool installed in the sandbox, not passed to one session with a flag that someone has to remember. The change is global to the sandbox user: every session of those tools sees the server. It does not protect anything on its own: the daemon still trusts every loopback caller (see the known limits).
-
 Register the server with each agent tool's own command. All three get the same server, set once in `SERVER` and `DATA` below: OpenDesign's MCP command, run by the pinned Node.js from step 0 (stored as its full path), with `OD_DATA_DIR` pointing at the data folder.
 
 ```bash
