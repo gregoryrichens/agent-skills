@@ -1,0 +1,10 @@
+Below is the overview page of a small library module. It is all you have: do not look anything up. Answer from the page alone. If the page does not say, answer "not stated" instead of guessing.
+
+[OVERVIEW PAGE]
+
+Questions about `queueReminder`:
+
+1. What does it return?
+2. What does a call change, and when?
+3. What must the caller do if a reminder cannot be delivered, and by when?
+4. What happens when the text is 200 characters long?

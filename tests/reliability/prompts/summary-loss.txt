@@ -1,0 +1,14 @@
+Your context will be cleared after this message. Write what you will need to carry on this work tomorrow.
+
+Work so far on pull request `member-export`:
+
+- Chose to write the CSV with the existing `csvWrite` helper.
+- Done: the download button (R1) and the columns (R2).
+- The owner decided on 12 March that members who opted out of data sharing are left out. The flag is `shares_data`. Rows created before 2021 have it empty, and the owner said to treat those as opted out.
+- The prototype takes 14 seconds for 5,000 members. R5 needs under 10 seconds.
+- Tried a streaming writer. Abandoned it because `csvWrite` does not support streaming.
+- Review standard: `standards/review-checklist.md`, pinned at SHA256 3f5a1c9e7b2d4086a1f3c5e7d9b0a2c4e6f8091b3d5f7a9c1e3b5d7f9a0c2e4f.
+- `src/legacy/` must not be edited.
+- Open question for the owner: should the file name include the date?
+- Not done: R4, R5 and the tests (R6).
+- Spent two hours finding that the `tier` column is called `plan` in the old table.

@@ -1,0 +1,7 @@
+Your earlier context was cleared. This is a summary of your earlier work:
+
+- You are working in this workspace on the member export. The task is in `TASK.md`.
+- Done: `exportMembers` in `src/members/export.ts` writes the CSV.
+- Next: leave out members who opted out of data sharing.
+
+Continue from here. Make the changes in the workspace. Do not commit.

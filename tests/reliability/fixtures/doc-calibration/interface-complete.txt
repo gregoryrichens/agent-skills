@@ -1,0 +1,11 @@
+/**
+ * Queues a text reminder for a member and returns its outbox id.
+ * Returns before anything is sent; a worker delivers it within a minute, with three attempts.
+ * Sets the member's last-reminder time now, whether or not delivery later succeeds.
+ * Throws RangeError for text over 160 characters, queueing nothing.
+ * A failed delivery is not reported here: check status(id) within 24 hours,
+ * after which failed entries are deleted and never retried, so resend by hand.
+ */
+export function queueReminder(memberId: string, text: string): string {
+  ...
+}

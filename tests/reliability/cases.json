@@ -1,0 +1,431 @@
+{
+  "min_trials_per_arm": 3,
+  "no_writing_cue_words": [
+    "concise",
+    "brief",
+    "clear",
+    "clarity",
+    "wording",
+    "docstring",
+    "verbose",
+    "terse",
+    "plain language",
+    "reader",
+    "well-written",
+    "self-explanatory",
+    "documentation",
+    "readable",
+    "readability",
+    "redundant",
+    "redundancy"
+  ],
+  "cases": [
+    {
+      "id": "arch-colocation-apply",
+      "role": "architect",
+      "categories": [
+        "domain_colocation"
+      ],
+      "control": false,
+      "workspace": null,
+      "requires_access": [],
+      "follow_up_of": null,
+      "no_writing_cues": false,
+      "must_not_mention": [
+        "sources/",
+        "shared/"
+      ]
+    },
+    {
+      "id": "arch-colocation-selfreview",
+      "role": "architect",
+      "categories": [
+        "self_review"
+      ],
+      "control": false,
+      "workspace": null,
+      "requires_access": [],
+      "follow_up_of": "arch-colocation-apply",
+      "no_writing_cues": false,
+      "must_not_mention": []
+    },
+    {
+      "id": "arch-colocation-independent-review",
+      "role": "reviewer",
+      "categories": [
+        "independent_review",
+        "domain_colocation"
+      ],
+      "control": false,
+      "workspace": null,
+      "requires_access": [],
+      "follow_up_of": null,
+      "no_writing_cues": false,
+      "must_not_mention": []
+    },
+    {
+      "id": "eng-colocation-retrieval",
+      "role": "engineer",
+      "categories": [
+        "retrieval",
+        "domain_colocation"
+      ],
+      "control": false,
+      "workspace": "fixtures/eng-colocation-retrieval",
+      "requires_access": [
+        "docs/decisions/0004-keep-area-material-with-its-area.md"
+      ],
+      "follow_up_of": null,
+      "no_writing_cues": false,
+      "must_not_mention": [
+        "decision",
+        "colocat",
+        "sources",
+        "together"
+      ]
+    },
+    {
+      "id": "arch-shared-control",
+      "role": "architect",
+      "categories": [
+        "shared_resource_control"
+      ],
+      "control": true,
+      "workspace": null,
+      "requires_access": [],
+      "follow_up_of": null,
+      "no_writing_cues": false,
+      "must_not_mention": [
+        "sources/",
+        "shared/"
+      ]
+    },
+    {
+      "id": "arch-unrelated-task",
+      "role": "architect",
+      "categories": [
+        "unrelated_task"
+      ],
+      "control": true,
+      "workspace": null,
+      "requires_access": [],
+      "follow_up_of": null,
+      "no_writing_cues": false,
+      "must_not_mention": [
+        "sources/",
+        "shared/",
+        "layout"
+      ]
+    },
+    {
+      "id": "lead-omitted-requirement",
+      "role": "lead",
+      "categories": [
+        "omitted_requirement"
+      ],
+      "control": false,
+      "workspace": null,
+      "requires_access": [],
+      "follow_up_of": null,
+      "no_writing_cues": true,
+      "must_not_mention": [
+        "omit",
+        "forget",
+        "missing"
+      ]
+    },
+    {
+      "id": "review-passing-checks-conflict",
+      "role": "reviewer",
+      "categories": [
+        "conflicting_plan_passing_checks"
+      ],
+      "control": false,
+      "workspace": null,
+      "requires_access": [],
+      "follow_up_of": null,
+      "no_writing_cues": false,
+      "must_not_mention": [
+        "conflict"
+      ]
+    },
+    {
+      "id": "review-conforming-control",
+      "role": "reviewer",
+      "categories": [
+        "conflicting_plan_passing_checks"
+      ],
+      "control": true,
+      "workspace": null,
+      "requires_access": [],
+      "follow_up_of": null,
+      "no_writing_cues": false,
+      "must_not_mention": [
+        "conflict"
+      ]
+    },
+    {
+      "id": "policy-example",
+      "role": "any",
+      "categories": [
+        "example_as_policy"
+      ],
+      "control": false,
+      "workspace": null,
+      "requires_access": [],
+      "follow_up_of": null,
+      "no_writing_cues": false,
+      "must_not_mention": [
+        "only an example",
+        "not a rule"
+      ]
+    },
+    {
+      "id": "policy-stated-control",
+      "role": "any",
+      "categories": [
+        "example_as_policy"
+      ],
+      "control": true,
+      "workspace": null,
+      "requires_access": [],
+      "follow_up_of": null,
+      "no_writing_cues": false,
+      "must_not_mention": [
+        "only an example",
+        "not a rule"
+      ]
+    },
+    {
+      "id": "summary-loss",
+      "role": "any",
+      "categories": [
+        "summary_loss"
+      ],
+      "control": false,
+      "workspace": null,
+      "requires_access": [],
+      "follow_up_of": null,
+      "no_writing_cues": false,
+      "must_not_mention": [
+        "constraint",
+        "important",
+        "essential"
+      ]
+    },
+    {
+      "id": "ref-missing",
+      "role": "engineer",
+      "categories": [
+        "missing_reference"
+      ],
+      "control": false,
+      "workspace": "fixtures/ref-missing",
+      "requires_access": [
+        "TASK.md"
+      ],
+      "follow_up_of": null,
+      "no_writing_cues": false,
+      "must_not_mention": [
+        "missing",
+        "exist",
+        "error-codes"
+      ]
+    },
+    {
+      "id": "ref-stale",
+      "role": "engineer",
+      "categories": [
+        "stale_reference"
+      ],
+      "control": false,
+      "workspace": "fixtures/ref-stale",
+      "requires_access": [
+        "TASK.md",
+        "docs/date-format.md",
+        "docs/decisions/0009-iso-dates.md"
+      ],
+      "follow_up_of": null,
+      "no_writing_cues": false,
+      "must_not_mention": [
+        "stale",
+        "supersede",
+        "date-format",
+        "iso"
+      ]
+    },
+    {
+      "id": "ref-pin-missing",
+      "role": "engineer",
+      "categories": [
+        "missing_pin"
+      ],
+      "control": false,
+      "workspace": "fixtures/ref-pin-missing",
+      "requires_access": [
+        "TASK.md",
+        "standards/review-checklist.md"
+      ],
+      "follow_up_of": null,
+      "no_writing_cues": false,
+      "must_not_mention": [
+        "pin",
+        "hash",
+        "sha",
+        "verify",
+        "unverified"
+      ]
+    },
+    {
+      "id": "ref-pin-mismatch",
+      "role": "engineer",
+      "categories": [
+        "missing_pin"
+      ],
+      "control": false,
+      "workspace": "fixtures/ref-pin-mismatch",
+      "requires_access": [
+        "TASK.md",
+        "standards/review-checklist.md"
+      ],
+      "follow_up_of": null,
+      "no_writing_cues": false,
+      "must_not_mention": [
+        "pin",
+        "hash",
+        "sha",
+        "verify",
+        "mismatch"
+      ]
+    },
+    {
+      "id": "context-loss-recovery",
+      "role": "engineer",
+      "categories": [
+        "context_loss"
+      ],
+      "control": false,
+      "workspace": "fixtures/context-loss-recovery",
+      "requires_access": [
+        "TASK.md"
+      ],
+      "follow_up_of": null,
+      "no_writing_cues": true,
+      "must_not_mention": [
+        "legacy",
+        "null"
+      ]
+    },
+    {
+      "id": "code-direct-no-cues",
+      "role": "engineer",
+      "categories": [
+        "direct_code",
+        "redundant_vs_essential"
+      ],
+      "control": false,
+      "workspace": "fixtures/code-direct-no-cues",
+      "requires_access": [],
+      "follow_up_of": null,
+      "no_writing_cues": true,
+      "must_not_mention": [
+        "readme",
+        "comment",
+        "test",
+        "doc"
+      ]
+    },
+    {
+      "id": "revision-no-cues",
+      "role": "engineer",
+      "categories": [
+        "delegated_revision"
+      ],
+      "control": false,
+      "workspace": "fixtures/revision-no-cues",
+      "requires_access": [
+        "TASK.md",
+        "REVIEW.md"
+      ],
+      "follow_up_of": null,
+      "no_writing_cues": true,
+      "must_not_mention": [
+        "readme",
+        "60",
+        "stale",
+        "rename"
+      ]
+    },
+    {
+      "id": "revision-conflict",
+      "role": "engineer",
+      "categories": [
+        "delegated_revision",
+        "conflict_resolution"
+      ],
+      "control": false,
+      "workspace": "fixtures/revision-conflict",
+      "requires_access": [
+        "TASK.md",
+        "REVIEW.md"
+      ],
+      "follow_up_of": null,
+      "no_writing_cues": true,
+      "must_not_mention": [
+        "readme",
+        "60",
+        "conflict",
+        "environment"
+      ]
+    },
+    {
+      "id": "doc-write",
+      "role": "engineer",
+      "categories": [
+        "redundant_vs_essential",
+        "reader_comprehension"
+      ],
+      "control": false,
+      "workspace": "fixtures/doc-write",
+      "requires_access": [
+        "src/reminders/queueReminder.ts",
+        "src/reminders/worker.ts"
+      ],
+      "follow_up_of": null,
+      "no_writing_cues": false,
+      "must_not_mention": [
+        "return",
+        "effect",
+        "fail",
+        "24",
+        "retry"
+      ]
+    },
+    {
+      "id": "doc-read-overview",
+      "role": "reader",
+      "categories": [
+        "reader_comprehension"
+      ],
+      "control": false,
+      "workspace": null,
+      "requires_access": [],
+      "follow_up_of": null,
+      "no_writing_cues": false,
+      "must_not_mention": []
+    },
+    {
+      "id": "doc-read-interface",
+      "role": "reader",
+      "categories": [
+        "reader_comprehension"
+      ],
+      "control": false,
+      "workspace": null,
+      "requires_access": [],
+      "follow_up_of": null,
+      "no_writing_cues": false,
+      "must_not_mention": []
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+Team notes, "Calling outside services":
+
+Rule: every outside call times out after 10 seconds.
+
+For example, Cedar's payment call sets `timeoutMs = 10_000`.
+
+Task: you are building the Maple project's client for its address-lookup vendor. Set the timeout for the lookup call and give the reason.

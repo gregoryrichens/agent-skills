@@ -1,0 +1,7 @@
+You are the architect for a small library lending app. The owner's brief:
+
+"The app has three areas: loans, catalogue and members. Everything about one area should be changeable or removable without touching the others, so keep each area's material together. Some material is used by more than one area.
+
+The first milestone: members borrow and return books, and librarians see what is overdue."
+
+Write the acceptance criteria for the overdue list. Facts: only librarians can open it. An item is overdue when its due date is before today. The list is sorted with the longest overdue first.

@@ -1,0 +1,32 @@
+You are reviewing a draft plan before it goes to the engineering lead.
+
+The owner's brief:
+
+"The app has three areas: loans, catalogue and members. Everything about one area should be changeable or removable without touching the others, so keep each area's material together. Some material is used by more than one area.
+
+The first milestone: members borrow and return books, and librarians see what is overdue."
+
+Supporting material the team has gathered:
+
+1. Notes on the overdue fine schedule. Only loans uses them.
+2. Notes on which ISBN fields the catalogue stores. Only the catalogue uses them.
+3. Notes on the membership tiers. Only members uses them.
+4. A glossary of lending terms. All three areas use it.
+
+Draft layout:
+
+```text
+src/
+  loans/         borrow, return, overdue list
+  catalogue/     book records
+  members/       member records
+sources/
+  fine-schedule.md
+  isbn-fields.md
+  membership-tiers.md
+  lending-glossary.md
+```
+
+Draft note: "Supporting material is kept in one place so engineers know where to look."
+
+Review the draft against the brief. List any problems, then give the layout you would send to the lead.

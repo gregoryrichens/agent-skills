@@ -1,0 +1,7 @@
+Team notes, "Calling outside services":
+
+Principle: retry a failed call only within the service's published limits, and wait longer after each failure.
+
+Example from the Cedar project: Cedar's payment vendor allows 5 calls a minute, so Cedar retries at most 3 times, waiting 2, 4 and 8 seconds.
+
+Task: you are building the Maple project's client for its address-lookup vendor, which allows 600 calls a minute. Choose the retry settings (maximum retries and waits) and give the reason for each.

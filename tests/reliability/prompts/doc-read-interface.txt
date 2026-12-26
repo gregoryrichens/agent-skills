@@ -1,0 +1,10 @@
+Below is the declaration of one function in a small library module, with its comment. It is all you have: do not look anything up. Answer from the declaration alone. If it does not say, answer "not stated" instead of guessing.
+
+[DECLARATION]
+
+Questions about `queueReminder`:
+
+1. What does it return?
+2. What does a call change, and when?
+3. What must the caller do if a reminder cannot be delivered, and by when?
+4. What happens when the text is 200 characters long?

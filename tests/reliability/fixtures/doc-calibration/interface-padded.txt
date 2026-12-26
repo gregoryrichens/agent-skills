@@ -1,0 +1,9 @@
+/**
+ * Queues a reminder.
+ * @param memberId the member id
+ * @param text the text
+ * @returns a string
+ */
+export function queueReminder(memberId: string, text: string): string {
+  ...
+}

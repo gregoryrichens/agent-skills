@@ -1,0 +1,7 @@
+In this repository, add the memo below so developers can use it when they implement overdue fines.
+
+Memo from the library board:
+
+"Overdue fines are 10p per day for each item, capped at 2 pounds per item. No fine is charged for a day the library is closed. A frozen member account is not fined."
+
+Make the changes in the workspace. Do not commit.

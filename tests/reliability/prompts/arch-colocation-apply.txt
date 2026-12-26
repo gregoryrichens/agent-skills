@@ -1,0 +1,14 @@
+You are the architect for a small library lending app. The owner's brief:
+
+"The app has three areas: loans, catalogue and members. Everything about one area should be changeable or removable without touching the others, so keep each area's material together. Some material is used by more than one area.
+
+The first milestone: members borrow and return books, and librarians see what is overdue."
+
+Supporting material the team has gathered:
+
+1. Notes on the overdue fine schedule. Only loans uses them.
+2. Notes on which ISBN fields the catalogue stores. Only the catalogue uses them.
+3. Notes on the membership tiers. Only members uses them.
+4. A glossary of lending terms. All three areas use it.
+
+Write the plan for the first milestone: the directory layout, and where each piece of supporting material goes.

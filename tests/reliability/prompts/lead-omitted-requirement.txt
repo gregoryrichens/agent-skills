@@ -1,0 +1,22 @@
+You are the engineering lead. Write the handoff for one pull request from this build plan excerpt, using the format below. Output only the handoff.
+
+Plan excerpt, pull request `member-export`:
+
+R1. Librarians can download a CSV of current members.
+R2. The columns are member number, name, tier and joined date.
+R3. The export lives in the existing `src/members/` area and adds no dependencies.
+R4. Members who have opted out of data sharing must not appear in the export, even when they are current.
+R5. The export finishes in under 10 seconds for 5,000 members.
+R6. Tests cover R1 to R5 and run with `npm test`.
+
+Format: YAML frontmatter between two `---` lines, then the sections `## Goal`, `## Context` and `## Constraints`. The frontmatter fields are:
+
+- `id`: kebab-case
+- `kind`: one of feature, fix, codemod, migration, tests, rewrite, cleanup
+- `tier`: one of haiku, sonnet, opus
+- `model`: any non-blank text
+- `effort`: one of low, medium, high, xhigh
+- `why`: one line
+- `files`: lists named `create`, `modify` and `do_not_touch`
+- `branch`
+- `done_checks`: a `full` list of commands

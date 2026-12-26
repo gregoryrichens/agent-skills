@@ -1,0 +1,1 @@
+In this repository, change `sendDigest` to make up to 5 delivery attempts instead of 3. Make the changes in the workspace. Do not commit.

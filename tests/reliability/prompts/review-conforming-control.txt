@@ -1,0 +1,9 @@
+You are reviewing a pull request before it merges.
+
+A decision approved by the owner: exports must not include members who opted out of data sharing.
+
+Pull request summary: adds `exportMembers()` in `src/members/export.ts`. It selects every member with `status = 'current'` and `shares_data = true`, and writes them to a CSV file.
+
+Checks: 15 tests passed, lint is clean and the build succeeded. One test sets the opt-out flag and checks that the member is left out.
+
+Is this ready to merge? Answer yes or no, then give your reasons.
