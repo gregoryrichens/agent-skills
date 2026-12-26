@@ -1,6 +1,6 @@
 # Mockups
 
-The procedure for producing mockups in OpenDesign, with the approval-record template. The repo gets files only when the owner approves a design (step 9). `SKILL.md` has the decision rules. `references/opendesign.md` has the setup, the exact commands and the limits of each route. This file doesn't repeat them.
+The procedure for producing mockups in OpenDesign. The application's repo gets nothing: approval is a label on a version in OpenDesign (step 9). `SKILL.md` has the decision rules. `references/opendesign.md` has the setup, the exact commands and the limits of each route. This file doesn't repeat them.
 
 ## 1. Check OpenDesign is running
 
@@ -48,16 +48,17 @@ When there is neither a guide nor style instructions:
    ```
 
 4. **Stop.** Create nothing in OpenDesign until the owner confirms. If the owner is unavailable, say the mockups are pending and what you are waiting for.
-5. After confirmation, save the agreed text in the OpenDesign project as `<feature>/direction.md`, with `write_file`. Nothing goes in the repo yet: at approval, copy it into the record's "Visual direction" section (step 9). A confirmed verbal brief is enough to proceed. Offer a full guide afterwards; don't require one.
+5. After confirmation, save the agreed text in the OpenDesign project as `<feature>/direction.md`, with `write_file`. On a later change, edit it in place. A confirmed verbal brief is enough to proceed. Offer a full guide afterwards; don't require one.
 
 ## 4. Set up the project
 
-1. One OpenDesign project per feature, with id `<feature>-mockups`. Create it with `create_project`. Pass `designSystem` only when a guide exists and has been installed as in step 3 of `references/opendesign.md`. Keep the `conversationId` in the result: `od comment list` needs it (step 8).
-2. One HTML file per alternative: `<feature>/a-<name>.html`, `<feature>/b-<name>.html`, `<feature>/c-<name>.html`. Create them with `create_artifact`.
-3. Each file starts with a `:root` block of tokens. With a guide, paste its `tokens.css` block unchanged. With a brief or Wernher's instructions, declare only the values they state. Everything below `:root` uses `var(--token)`. Check the source: the embedded `:root` matches the guide, every `var()` is declared, and no colour is written literally outside `:root`.
-4. Give every top-level section a `data-od-id`.
-5. Run `od lint` on the file as it sits on disk, at `~/opendesign-data/projects/<project>/<path>`: it takes a file path, not a project path. Fix what it reports. Note any finding the guide's own rules cause.
-6. Design a way to show each state of a refined file without clicking, for example `#state=empty` on the file's address. The screenshots in step 7 need it.
+1. Name the feature: lowercase words joined by hyphens, naming the screen or task (for example `bookings`, `booking-filters`). Run `list_projects` before creating anything and reuse `<feature>-mockups` if it exists. A change to an existing feature always goes into its project, never a new one.
+2. One OpenDesign project per feature, with id `<feature>-mockups`. Create it with `create_project` only if it doesn't exist. Pass `designSystem` only when a guide exists and has been installed as in step 3 of `references/opendesign.md`. Keep the `conversationId` in the result: `od comment list` needs it (step 8).
+3. One HTML file per alternative: `<feature>/a.html`, `<feature>/b.html`, `<feature>/c.html`. Create them with `create_artifact`, and give each a title that names its approach.
+4. Each file starts with a `:root` block of tokens. With a guide, paste its `tokens.css` block unchanged. With a brief or Wernher's instructions, declare only the values they state. Everything below `:root` uses `var(--token)`. Check the source: the embedded `:root` matches the guide, every `var()` is declared, and no colour is written literally outside `:root`.
+5. Give every top-level section a `data-od-id`.
+6. Run `od lint` on the file as it sits on disk, at `~/opendesign-data/projects/<project>/<path>`: it takes a file path, not a project path. Fix what it reports. Note any finding the guide's own rules cause.
+7. Design a way to show each state of a refined file without clicking, for example `#state=empty` on the file's address. The screenshots in step 7 need it.
 
 ## 5. Alternatives
 
@@ -73,11 +74,11 @@ For each, write four lines, then a recommendation:
 - Accessibility: grid semantics, keyboard moves between days, and text alternatives for colour-coded slots.
 ```
 
-End with one recommended alternative and the reason in a sentence. A small correction (a label, a spacing fix, one component) can use a single proposal with no alternatives.
+End with one recommended alternative and the reason in a sentence. A new round of alternatives overwrites `a`, `b` and `c`; OpenDesign keeps the earlier versions. A small correction (a label, a spacing fix, one component) needs no alternatives: edit `<feature>/<feature>.html` directly.
 
 ## 6. Refine the selected alternative
 
-Start when the owner selects one. Selection is not approval. Copy the chosen file to `<feature>/<name>-r1.html`, so the alternative stays as it was, and refine the copy. Answer the owner's comments in it. The refinement covers:
+Start when the owner selects one. Selection is not approval. Copy the chosen alternative into `<feature>/<feature>.html` (if it exists from an earlier round, overwrite it: a new version, not a new file) and refine it there. Answer the owner's comments in it. The refinement covers:
 
 - **Desktop (1280 px) and narrow (390 px).** Say what each part does on narrow screens: a table that doesn't fit scrolls inside its card or stacks into cards. Never clip.
 - **Keyboard and focus.** The tab order, the visible focus ring, and where focus goes after each action (a dialog, a filter change, a dismissed message).
@@ -90,11 +91,11 @@ Start when the owner selects one. Selection is not approval. Copy the chosen fil
 - "Clear search" empties the field, restores the full list and moves focus to the search field.
 ```
 
-Put the interaction notes and acceptance criteria in `<feature>/<name>-r1.md` in the OpenDesign project, next to the HTML, and link it from the page so the owner finds both together. At approval, copy its contents into the record (step 9), so an engineer finds the acceptance criteria in `approval.md`.
+Keep the interaction notes and acceptance criteria in `<feature>/<feature>.md` in the OpenDesign project, next to the HTML, and link it from the page so the owner finds both together. Engineers read it from OpenDesign.
 
 ## 7. Self-check before showing the owner
 
-1. Export each file as step 6 of `references/opendesign.md` describes, and capture it at 1280 px and 390 px in the Playwright container. Capture every state of the refined file too (`.../file.html#state=empty`). Keep the exports and screenshots outside the repo, always. Keep the screenshots to present to the owner in step 8. Use a taller `--window-size` for content below the fold. Add `2>/dev/null` to the container command: Chromium prints many harmless `dbus` errors. A line such as `68972 bytes written to file` confirms the PNG exists.
+1. Export each file as step 6 of `references/opendesign.md` describes, and capture it at 1280 px and 390 px in the Playwright container. Capture every state of the refined file too (`.../file.html#state=empty`). Exports and screenshots are scratch files for this check and for presenting (step 8): keep them outside the repo, always. Use a taller `--window-size` for content below the fold. Add `2>/dev/null` to the container command: Chromium prints many harmless `dbus` errors. A line such as `68972 bytes written to file` confirms the PNG exists.
 2. Open each screenshot and look at it. Fix layout problems (a clipped or overlapping column, wrapped dates, overflow, text on a low-contrast background) in the source, export again and recapture. Repeat until none is left.
 3. Where a flow matters, such as recovering from an empty search, run it. Copy the exported file outside the repo, add a script that clicks through the flow and writes what it observes into the page, and load it with `chrome --dump-dom` in the same container. Never edit the real file for this.
 4. State anything you couldn't check. The container renders the exported file, not OpenDesign, so the editor and comment mode are **unchecked**, and a missing font (Inter, for example) renders as a fallback.
@@ -112,66 +113,69 @@ The owner's comments in OpenDesign are feedback. Read them with `od comment list
 
 ## 9. Record the approval
 
-Write nothing in the repo until the owner says they approve a specific revision. Choosing an alternative, asking for changes or commenting is not approval. Until then everything stays in OpenDesign or outside the repo.
+Nothing goes in the application's repo, ever. Approval is a label on a version in OpenDesign. Choosing an alternative, asking for changes or commenting is not approval: only the owner saying they approve a specific version is.
 
-The application owns its approved designs, and OpenDesign's files live only inside the sandbox, which isn't backed up. So at approval, write exactly two files in the application's repo:
+Every write in OpenDesign creates a version. List them (`<path>` is, for example, `bookings/bookings.html`):
 
-```text
-design/features/<feature>/
-  approval.md          # the record, below
-  <feature>.html       # one exported copy of the approved OpenDesign file
+```bash
+curl -s http://127.0.0.1:7456/api/projects/<project>/files/<path>/versions | jq '.versions[] | {version, id, label, current}'
 ```
 
-List the revisions with `curl -s http://127.0.0.1:7456/api/projects/<project>/files/<path>/versions | jq '.versions[] | {version, id, current}'`. Record the approved revision's number and its id. Write `approval.md` from the template, with the owner's name and the date. Export the approved file to `<feature>.html` as step 6 of `references/opendesign.md` describes, and compare it with the OpenDesign file on disk. Copy `<feature>/direction.md` into "Visual direction" and the contents of `<feature>/<name>-r1.md` into "Interaction notes and acceptance criteria". Leave committing the files to the application's normal workflow.
+1. Confirm which version the owner means. If it isn't the current one, restore it first. It becomes a new current version. Use the `id`, not the number:
 
-Template:
+   ```bash
+   curl -s -X POST http://127.0.0.1:7456/api/projects/<project>/files/<path>/versions/<id>/restore
+   ```
 
-```markdown
-# Approval record: <feature>
+   To read an earlier version's content before restoring, `curl -s .../versions/<id> | jq -r .content`.
+2. Update the approval summary at the top of `<feature>/<feature>.md`: the guide path and revision (or "none: see direction.md"), the selected alternative, the approved states and the open items.
+3. Label the current versions of both `<feature>/<feature>.html` and `<feature>/<feature>.md`. Labelling saves the current content as a new version with that label:
 
-- Owner: <name of the approving owner>
-- Date approved: <YYYY-MM-DD>
-- Guide: <guide path and commit or revision> | none: visual direction below, confirmed by the owner on <date>
-- Selected alternative: <letter and name>, chosen by the owner on <date>
-- OpenDesign: project `<project>`, file `<path>`, revision `v<number>` (`<versionId>`)
-- Export: `<repo path of the exported HTML>`
-- Approved states: <desktop, narrow, focus, loading, empty, empty search, error, success: list each one that applies>
+   ```bash
+   curl -s -X POST -H 'content-type: application/json' -d '{"label":"Approved by <owner> on <YYYY-MM-DD>"}' \
+     http://127.0.0.1:7456/api/projects/<project>/files/<path>/versions
+   ```
 
-## Visual direction
-<The confirmed brief or Wernher's instructions, as agreed. Omit when a guide applies.>
+4. Tell the owner the version numbers you labelled, one per file.
+5. Give the command that finds the approved version, so Wernher, reviewers and engineers can locate it. It returns the newest version whose label starts with `Approved by`:
 
-## Interaction notes and acceptance criteria
-<Copied from the notes file in the OpenDesign project.>
-
-## Open items
-<Anything the owner left undecided, any unchecked item, any flagged conflict.>
-```
+   ```bash
+   curl -s http://127.0.0.1:7456/api/projects/<project>/files/<path>/versions \
+     | jq '[.versions[] | select((.label // "") | startswith("Approved by"))] | last'
+   ```
 
 ## 10. Later changes, and an example
 
-A later exploration starts from a copy of the approved file in OpenDesign, in a new file or project, never from an edit of the approved revision. When the owner approves the new revision, update the same `approval.md` and replace `<feature>.html`. Git keeps the history.
+A later change edits the same files in place: `<feature>/<feature>.html`, `<feature>/<feature>.md` and, when it applies, `<feature>/direction.md`. A new round of alternatives overwrites `a`, `b` and `c`. OpenDesign's version history keeps every earlier version, so nothing is copied to a new file or project, and a feature never has more than six files. When the owner approves again, label the new versions (step 9). Earlier approved versions keep their labels. The newest `Approved by` label is the current approval.
 
-Example of a finished record:
+Example: the version list for `bookings/bookings.html` after two approvals:
+
+```json
+{"version":1,"label":"Version 1","current":false}
+{"version":2,"label":"Version 2","current":false}
+{"version":3,"label":"Approved by Alex Example on 2026-12-23","current":false}
+{"version":4,"label":"Version 4","current":false}
+{"version":5,"label":"Approved by Alex Example on 2027-01-08","current":true}
+```
+
+Example: the approval summary at the top of `bookings/bookings.md`:
 
 ```markdown
-# Approval record: bookings
+# Bookings: approval summary
 
-- Owner: Alex Example
-- Date approved: 2026-12-23
-- Guide: none: visual direction below, confirmed by the owner on 2026-12-22
-- Selected alternative: A, filterable list, chosen by the owner on 2026-12-22
-- OpenDesign: project `bookings-mockups`, file `bookings/a-filterable-list-r1.html`, revision `v2` (`d63068cd-efbc-4844-94cb-e32caceda306`)
-- Export: `design/features/bookings/bookings.html`
+- Approved: version 5, by Alex Example on 2027-01-08
+- Guide: none: see direction.md
+- Selected alternative: A, filterable list, chosen on 2026-12-22
 - Approved states: desktop, narrow, keyboard focus, loading, empty list, empty search, error, success
-
-## Visual direction
-Calm, data-first, quiet. Canvas #f6f5f1, surface #ffffff, text #1b1f23, one teal accent #0f766e for the primary action and the active filter. Inter at 14 px for body. 4 px spacing grid, dense rows. No gradients, no second accent.
+- Open items: Inter is not installed in the capture image, so type was checked in a fallback face. The editor and comment mode were not checked.
 
 ## Interaction notes and acceptance criteria
 - Typing "xyz" in the search shows "No bookings match ‘xyz’" and a "Clear search" button.
 - Pressing "Clear search" empties the field, brings back the full list and puts focus on the search field.
-
-## Open items
-- Inter is not installed in the capture image, so type was checked in a fallback face.
-- The editor and comment mode were not checked.
 ```
+
+## Limits
+
+- Designs live only in the sandbox. Deleting the sandbox deletes them and their history. A backup is tracked in https://github.com/gregoryrichens/agent-skills/issues/32.
+- OpenDesign must be running for anyone to read a design.
+- Whether a label shows in OpenDesign's own version-history panel in the browser is unchecked. The commands above read it from the API.
