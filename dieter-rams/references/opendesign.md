@@ -227,7 +227,7 @@ Then open `http://127.0.0.1:7456/` in the desktop browser, and sign in with user
 
 Always use `127.0.0.1`, never `localhost`: OpenDesign reserves `localhost` as the origin for powered previews, so with the daemon bound to `0.0.0.0` it answers every `/api` call from `localhost` with 403 and the page hangs on "Loading OpenDesign..." or redirects to `/onboarding`.
 
-Keep one live OpenDesign, the sandbox one. Don't install the desktop app: it has its own data directory, so two live copies would diverge. To share revisions with the host, send exported HTML (`od export ... --format html`) or the project archive, together with the screenshots from step 6.
+Keep one live OpenDesign, the sandbox one. Don't install the desktop app: it has its own data directory, so two live copies would diverge.
 
 ## Known limits
 
@@ -236,4 +236,3 @@ Keep one live OpenDesign, the sandbox one. Don't install the desktop app: it has
 - Basic and Bearer credentials travel in clear text over HTTP. Do not publish the port on a shared network.
 - The token is one shared secret, not per-user access.
 - OpenDesign cannot export images or PDFs here. Screenshots come from rendering the exported HTML in the pinned Playwright container, so they show the file, not the OpenDesign UI, and use a fallback font where the guide names one the image lacks (Inter).
-- OpenDesign does not start with the sandbox: start it by hand with `start.sh`.
