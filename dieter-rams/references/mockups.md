@@ -1,6 +1,6 @@
 # Mockups
 
-The procedure for producing mockups in OpenDesign. The application's repo gets nothing: approval is a label on a version in OpenDesign (step 9). `SKILL.md` has the decision rules. `references/opendesign.md` has the setup, the exact commands and the limits of each route. This file doesn't repeat them.
+The procedure for producing mockups in OpenDesign.
 
 ## 1. Check OpenDesign is running
 
