@@ -147,7 +147,7 @@ curl -s http://127.0.0.1:7456/api/projects/<project>/files/<path>/versions | jq 
 
 ## 10. Later changes, and an example
 
-A later change edits the same files in place: `<feature>/<feature>.html`, `<feature>/<feature>-notes.html` and, when it applies, `<feature>/direction.html`. A new round of alternatives overwrites `a`, `b` and `c`. OpenDesign's version history keeps every earlier version, so nothing is copied to a new file or project, and a feature never has more than six files, all HTML. When the owner approves again, label the new versions (step 9). Earlier approved versions keep their labels. The newest `Approved by` label is the current approval.
+A later change edits the same files in place: `<feature>/<feature>.html`, `<feature>/<feature>-notes.html` and, when it applies, `<feature>/direction.html`. A new round of alternatives overwrites `a`, `b` and `c`. OpenDesign's version history keeps every earlier version, so nothing is copied to a new file or project. When the owner approves again, label the new versions (step 9). Earlier approved versions keep their labels. The newest `Approved by` label is the current approval.
 
 Example: the version list for `bookings/bookings.html` after two approvals:
 
