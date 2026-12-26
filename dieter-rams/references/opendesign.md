@@ -8,7 +8,7 @@ How the design agent uses [OpenDesign](https://github.com/nexu-io/open-design) t
 | --- | --- |
 | 0 Inventory | No existing install. `od` on PATH is GNU coreutils, not OpenDesign. |
 | 1 Install | Works from source, in the sandbox, outside the repo. |
-| 2 Connect the agent | Works over MCP (stdio), per session, with no global config change. Design-system install, preview capture and project publishing need the CLI, the HTTP API or files. |
+| 2 Connect the agent | Works over MCP (stdio). The server is registered for every agent tool installed in the sandbox (Claude Code, Codex, Antigravity). Design-system install, preview capture and project publishing need the CLI, the HTTP API or files. |
 | 3 Design system | Works. A user design system must be copied in and published, not symlinked. |
 | 4 Draft | Works. Source-level checks pass. The exported HTML was captured at 1280 and 390 px in the Playwright container and checked by eye: desktop matches the guide, and the 390 px layout clips the status column. |
 | 5 Edit and persist | Works. Both edits persist across a fresh session and a daemon restart. Earlier revisions remain and can be restored. |
@@ -78,21 +78,20 @@ Notes:
 
 OpenDesign ships a stdio MCP server: `od mcp --daemon-url <url>`. It talks to a running daemon over HTTP and sends no credentials, so the daemon URL must be loopback (`http://127.0.0.1:7456`). Run the agent inside the sandbox, next to the daemon.
 
-Do not use `od mcp install <agent>`. It registers the server in the user's global agent configuration (for Claude Code: `claude mcp add --scope user`). `--print` is a dry run. Instead, give the server to one session only:
+Register the server with each agent tool's own command:
 
-```json
-{
-  "mcpServers": {
-    "open-design": {
-      "command": "/home/agent/opendesign-runtime/node-v24.24.0-linux-arm64/bin/node",
-      "args": ["/home/agent/opendesign/apps/daemon/dist/cli.js", "mcp", "--daemon-url", "http://127.0.0.1:7456"],
-      "env": { "OD_DATA_DIR": "/home/agent/opendesign-data" }
-    }
-  }
-}
+```bash
+. ~/opendesign-runtime/env.sh   # step 0: puts the pinned Node.js first on PATH
+SERVER=("$(command -v node)" /home/agent/opendesign/apps/daemon/dist/cli.js mcp --daemon-url http://127.0.0.1:7456)
+DATA=OD_DATA_DIR=/home/agent/opendesign-data
+claude mcp add --scope user open-design -e "$DATA" -- "${SERVER[@]}"
+codex mcp add open-design --env "$DATA" -- "${SERVER[@]}"
+agy mcp add --env "$DATA" open-design "${SERVER[@]}"
 ```
 
-Save that outside the repo and pass it to the session, for example `claude -p --mcp-config <file> --strict-mcp-config`. This was tested: a fresh agent session listed the projects and found a string in a project file, and the user's `~/.claude.json` and `~/.claude/settings.json` were byte-identical afterwards.
+Each command writes the tool's standard user configuration. Don't use `od mcp install antigravity`: it writes to `~/.gemini/antigravity/`, which Antigravity doesn't read.
+
+Check with `claude mcp list`, `codex mcp list` or `agy mcp list`. Remove with `claude mcp remove --scope user open-design`, `codex mcp remove open-design` or `agy mcp remove open-design`. For an agent tool installed later, register the same server with its own MCP command.
 
 What goes through MCP, and what does not:
 
@@ -203,7 +202,7 @@ What this verifies and what it does not:
 - Verified: source-level checks (token drift, undeclared variables, literal values, `od lint`), and visual checks of the exported HTML at the sizes captured (step 4).
 - **Unverified:** anything that renders only live in OpenDesign (its preview frame, comment mode, the editor) and the Inter typeface itself.
 
-For periodic review, export per review, capture both sizes and keep the HTML and PNGs with their commit or date. The saved HTML is the revisioned record.
+Exports and screenshots are scratch files for a check or a review: keep them outside the repo and delete them when it is done. OpenDesign's version history is the record of each revision.
 
 ## Step 7: desktop access
 
