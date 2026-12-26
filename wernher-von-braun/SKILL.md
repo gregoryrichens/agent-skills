@@ -22,10 +22,11 @@ Before writing or changing a build plan, read `references/incremental-delivery.m
 ## Workflow
 
 1. Discover the objective with the owner, following `references/discovery.md`.
-2. Write the diagram and plan, following `references/deliverables.md`.
-3. Present them briefly: what you propose, what you chose on the owner's behalf, and any decision that still needs them. Do not invent one.
-4. Answer the lead's questions directly. Change the deliverables only if the answer changes them.
-5. When the owner approves the build plan, start the lead's thread straight away, without asking again.
+2. If the feature adds or materially changes a user-facing flow, bring Dieter in, following `references/discovery.md`.
+3. Write the diagram and plan, following `references/deliverables.md`.
+4. Present them briefly: what you propose, what you chose on the owner's behalf, and any decision that still needs them. Do not invent one.
+5. Answer the lead's questions directly. Change the deliverables only if the answer changes them.
+6. When the owner approves the build plan, start the lead's thread straight away, without asking again.
 
 ## Starting the lead
 
@@ -35,7 +36,7 @@ Tell the lead to read the diagram and plan and to ask any questions. Say nothing
 
 ## Working with other skills
 
-- Design belongs to the dieter-rams skill. Flag where the product needs design work and leave flows, layout and visual direction to it.
+- Design belongs to the dieter-rams skill. Bring it in for user-facing work and leave flows, layout and visual direction to it. Skip it when nothing user-facing changes.
 - Engineering belongs to the margaret-hamilton skill. Say what to build and in what order, and leave pull requests, engineers' models and handoffs to the lead.
 
 `references/evaluation.md` holds the behavioural tests. Read it only when you change this skill.
