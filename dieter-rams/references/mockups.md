@@ -48,7 +48,7 @@ When there is neither a guide nor style instructions:
    ```
 
 4. **Stop.** Create nothing in OpenDesign until the owner confirms. If the owner is unavailable, say the mockups are pending and what you are waiting for.
-5. After confirmation, save the agreed text in the OpenDesign project as `<feature>/direction.md`, with `write_file`. On a later change, edit it in place. A confirmed verbal brief is enough to proceed. Offer a full guide afterwards; don't require one.
+5. After confirmation, save the agreed text in the OpenDesign project as `<feature>/direction.html`, with `write_file`. On a later change, edit it in place. A confirmed verbal brief is enough to proceed. Offer a full guide afterwards; don't require one.
 
 ## 4. Set up the project
 
@@ -59,6 +59,7 @@ When there is neither a guide nor style instructions:
 5. Give every top-level section a `data-od-id`.
 6. Run `od lint` on the file as it sits on disk, at `~/opendesign-data/projects/<project>/<path>`: it takes a file path, not a project path. Fix what it reports. Note any finding the guide's own rules cause.
 7. Design a way to show each state of a refined file without clicking, for example `#state=empty` on the file's address. The screenshots in step 7 need it.
+8. Keep the notes and the direction as HTML pages too: `<feature>/<feature>-notes.html` and `<feature>/direction.html`, both written with `write_file`. OpenDesign keeps versions only for HTML files, and only versioned files can be labelled or restored. Keep both pages plain: headings, lists and the same `:root` tokens, no layout work.
 
 ## 5. Alternatives
 
@@ -91,7 +92,7 @@ Start when the owner selects one. Selection is not approval. Copy the chosen alt
 - "Clear search" empties the field, restores the full list and moves focus to the search field.
 ```
 
-Keep the interaction notes and acceptance criteria in `<feature>/<feature>.md` in the OpenDesign project, next to the HTML, and link it from the page so the owner finds both together. Engineers read it from OpenDesign.
+Keep the interaction notes and acceptance criteria in `<feature>/<feature>-notes.html` in the OpenDesign project, next to the design, and link it from the page so the owner finds both together. Engineers read it from OpenDesign.
 
 ## 7. Self-check before showing the owner
 
@@ -128,8 +129,8 @@ curl -s http://127.0.0.1:7456/api/projects/<project>/files/<path>/versions | jq 
    ```
 
    To read an earlier version's content before restoring, `curl -s .../versions/<id> | jq -r .content`.
-2. Update the approval summary at the top of `<feature>/<feature>.md`: the guide path and revision (or "none: see direction.md"), the selected alternative, the approved states and the open items.
-3. Label the current versions of both `<feature>/<feature>.html` and `<feature>/<feature>.md`. Labelling saves the current content as a new version with that label:
+2. Update the approval summary at the top of `<feature>/<feature>-notes.html`: the guide path and revision (or "none: see direction.html"), the selected alternative, the approved states and the open items.
+3. Label the current versions of both `<feature>/<feature>.html` and `<feature>/<feature>-notes.html`, with the same label. Labelling saves the current content as a new version with that label:
 
    ```bash
    curl -s -X POST -H 'content-type: application/json' -d '{"label":"Approved by <owner> on <YYYY-MM-DD>"}' \
@@ -146,7 +147,7 @@ curl -s http://127.0.0.1:7456/api/projects/<project>/files/<path>/versions | jq 
 
 ## 10. Later changes, and an example
 
-A later change edits the same files in place: `<feature>/<feature>.html`, `<feature>/<feature>.md` and, when it applies, `<feature>/direction.md`. A new round of alternatives overwrites `a`, `b` and `c`. OpenDesign's version history keeps every earlier version, so nothing is copied to a new file or project, and a feature never has more than six files. When the owner approves again, label the new versions (step 9). Earlier approved versions keep their labels. The newest `Approved by` label is the current approval.
+A later change edits the same files in place: `<feature>/<feature>.html`, `<feature>/<feature>-notes.html` and, when it applies, `<feature>/direction.html`. A new round of alternatives overwrites `a`, `b` and `c`. OpenDesign's version history keeps every earlier version, so nothing is copied to a new file or project, and a feature never has more than six files, all HTML. When the owner approves again, label the new versions (step 9). Earlier approved versions keep their labels. The newest `Approved by` label is the current approval.
 
 Example: the version list for `bookings/bookings.html` after two approvals:
 
@@ -158,20 +159,22 @@ Example: the version list for `bookings/bookings.html` after two approvals:
 {"version":5,"label":"Approved by Alex Example on 2027-01-08","current":true}
 ```
 
-Example: the approval summary at the top of `bookings/bookings.md`:
+Example: the approval summary at the top of `bookings/bookings-notes.html`:
 
-```markdown
-# Bookings: approval summary
-
-- Approved: version 5, by Alex Example on 2027-01-08
-- Guide: none: see direction.md
-- Selected alternative: A, filterable list, chosen on 2026-12-22
-- Approved states: desktop, narrow, keyboard focus, loading, empty list, empty search, error, success
-- Open items: Inter is not installed in the capture image, so type was checked in a fallback face. The editor and comment mode were not checked.
-
-## Interaction notes and acceptance criteria
-- Typing "xyz" in the search shows "No bookings match ‘xyz’" and a "Clear search" button.
-- Pressing "Clear search" empties the field, brings back the full list and puts focus on the search field.
+```html
+<h1>Bookings: approval summary</h1>
+<ul>
+  <li>Approved: version 5, by Alex Example on 2027-01-08</li>
+  <li>Guide: none: see direction.html</li>
+  <li>Selected alternative: A, filterable list, chosen on 2026-12-22</li>
+  <li>Approved states: desktop, narrow, keyboard focus, loading, empty list, empty search, error, success</li>
+  <li>Open items: Inter is not installed in the capture image, so type was checked in a fallback face. The editor and comment mode were not checked.</li>
+</ul>
+<h2>Interaction notes and acceptance criteria</h2>
+<ul>
+  <li>Typing "xyz" in the search shows "No bookings match ‘xyz’" and a "Clear search" button.</li>
+  <li>Pressing "Clear search" empties the field, brings back the full list and puts focus on the search field.</li>
+</ul>
 ```
 
 ## Limits
