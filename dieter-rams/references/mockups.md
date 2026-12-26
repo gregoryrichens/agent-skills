@@ -1,6 +1,6 @@
 # Mockups
 
-The procedure for producing mockups in OpenDesign, with the approval-record template. `SKILL.md` has the decision rules. `references/opendesign.md` has the setup, the exact commands and the limits of each route. This file doesn't repeat them.
+The procedure for producing mockups in OpenDesign, with the approval-record template. The repo gets files only when the owner approves a design (step 9). `SKILL.md` has the decision rules. `references/opendesign.md` has the setup, the exact commands and the limits of each route. This file doesn't repeat them.
 
 ## 1. Check OpenDesign is running
 
@@ -48,7 +48,7 @@ When there is neither a guide nor style instructions:
    ```
 
 4. **Stop.** Create nothing in OpenDesign until the owner confirms. If the owner is unavailable, say the mockups are pending and what you are waiting for.
-5. After confirmation, write the agreed text into the approval record as the visual direction (step 9). A confirmed verbal brief is enough to proceed. Offer a full guide afterwards; don't require one.
+5. After confirmation, save the agreed text in the OpenDesign project as `<feature>/direction.md`, with `write_file`. Nothing goes in the repo yet: at approval, copy it into the record's "Visual direction" section (step 9). A confirmed verbal brief is enough to proceed. Offer a full guide afterwards; don't require one.
 
 ## 4. Set up the project
 
@@ -90,11 +90,11 @@ Start when the owner selects one. Selection is not approval. Copy the chosen fil
 - "Clear search" empties the field, restores the full list and moves focus to the search field.
 ```
 
-Put the interaction notes and acceptance criteria in `<feature>/<name>-r1.md` next to the HTML, and link it from the page so an engineer finds both together.
+Put the interaction notes and acceptance criteria in `<feature>/<name>-r1.md` in the OpenDesign project, next to the HTML, and link it from the page so the owner finds both together. At approval, copy its contents into the record (step 9), so an engineer finds the acceptance criteria in `approval.md`.
 
 ## 7. Self-check before showing the owner
 
-1. Export each file as step 6 of `references/opendesign.md` describes, and capture it at 1280 px and 390 px in the Playwright container. Capture every state of the refined file too (`.../file.html#state=empty`). Keep the exports and screenshots outside the repo until the record is written. Use a taller `--window-size` for content below the fold. Add `2>/dev/null` to the container command: Chromium prints many harmless `dbus` errors. A line such as `68972 bytes written to file` confirms the PNG exists.
+1. Export each file as step 6 of `references/opendesign.md` describes, and capture it at 1280 px and 390 px in the Playwright container. Capture every state of the refined file too (`.../file.html#state=empty`). Keep the exports and screenshots outside the repo, always. Keep the screenshots to present to the owner in step 8. Use a taller `--window-size` for content below the fold. Add `2>/dev/null` to the container command: Chromium prints many harmless `dbus` errors. A line such as `68972 bytes written to file` confirms the PNG exists.
 2. Open each screenshot and look at it. Fix layout problems (a clipped or overlapping column, wrapped dates, overflow, text on a low-contrast background) in the source, export again and recapture. Repeat until none is left.
 3. Where a flow matters, such as recovering from an empty search, run it. Copy the exported file outside the repo, add a script that clicks through the flow and writes what it observes into the page, and load it with `chrome --dump-dom` in the same container. Never edit the real file for this.
 4. State anything you couldn't check. The container renders the exported file, not OpenDesign, so the editor and comment mode are **unchecked**, and a missing font (Inter, for example) renders as a fallback.
@@ -112,38 +112,36 @@ The owner's comments in OpenDesign are feedback. Read them with `od comment list
 
 ## 9. Record the approval
 
-The application owns its approved designs. Keep them in the application's repo, not only in OpenDesign:
+Write nothing in the repo until the owner says they approve a specific revision. Choosing an alternative, asking for changes or commenting is not approval. Until then everything stays in OpenDesign or outside the repo.
+
+The application owns its approved designs, and OpenDesign's files live only inside the sandbox, which isn't backed up. So at approval, write exactly two files in the application's repo:
 
 ```text
 design/features/<feature>/
   approval.md          # the record, below
-  <name>-r1.html       # editable source, the refined file
-  <name>-r1.md         # interaction notes and acceptance criteria
-  <name>-r1-desktop.png
-  <name>-r1-narrow.png
-  <name>-r1-state=<state>-desktop.png   # and -narrow, one pair per state
-  alternatives/        # the other exports and screenshots, for the decision trail
+  <feature>.html       # one exported copy of the approved OpenDesign file
 ```
 
-List the revisions with `curl -s http://127.0.0.1:7456/api/projects/<project>/files/<path>/versions | jq '.versions[] | {version, id, current}'`. Record the current number and its id. Export the file as step 6 of `references/opendesign.md` describes, and compare it with the OpenDesign file on disk. Write the record with status `proposed`. Change it to `approved` only when the owner says they approve that revision, and write their name and the date. An owner choosing an alternative doesn't do that. Leave committing the files to the application's normal workflow.
+List the revisions with `curl -s http://127.0.0.1:7456/api/projects/<project>/files/<path>/versions | jq '.versions[] | {version, id, current}'`. Record the approved revision's number and its id. Write `approval.md` from the template, with the owner's name and the date. Export the approved file to `<feature>.html` as step 6 of `references/opendesign.md` describes, and compare it with the OpenDesign file on disk. Copy `<feature>/direction.md` into "Visual direction" and the contents of `<feature>/<name>-r1.md` into "Interaction notes and acceptance criteria". Leave committing the files to the application's normal workflow.
 
 Template:
 
 ```markdown
 # Approval record: <feature>
 
-- Status: proposed | approved | superseded
 - Owner: <name of the approving owner>
-- Date approved: <YYYY-MM-DD, blank until approved>
+- Date approved: <YYYY-MM-DD>
 - Guide: <guide path and commit or revision> | none: visual direction below, confirmed by the owner on <date>
 - Selected alternative: <letter and name>, chosen by the owner on <date>
 - OpenDesign: project `<project>`, file `<path>`, revision `v<number>` (`<versionId>`)
 - Export: `<repo path of the exported HTML>`
 - Approved states: <desktop, narrow, focus, loading, empty, empty search, error, success: list each one that applies>
-- Notes and criteria: `<repo path of the notes file>`
 
 ## Visual direction
 <The confirmed brief or Wernher's instructions, as agreed. Omit when a guide applies.>
+
+## Interaction notes and acceptance criteria
+<Copied from the notes file in the OpenDesign project.>
 
 ## Open items
 <Anything the owner left undecided, any unchecked item, any flagged conflict.>
@@ -151,25 +149,27 @@ Template:
 
 ## 10. Later changes, and an example
 
-A later exploration starts from a copy of the approved file, in a new file or project, never from an edit of the approved revision. When the owner approves the new revision, set the old record to `superseded` and add a new record.
+A later exploration starts from a copy of the approved file in OpenDesign, in a new file or project, never from an edit of the approved revision. When the owner approves the new revision, update the same `approval.md` and replace `<feature>.html`. Git keeps the history.
 
 Example of a finished record:
 
 ```markdown
 # Approval record: bookings
 
-- Status: approved
 - Owner: Alex Example
 - Date approved: 2026-12-23
 - Guide: none: visual direction below, confirmed by the owner on 2026-12-22
 - Selected alternative: A, filterable list, chosen by the owner on 2026-12-22
 - OpenDesign: project `bookings-mockups`, file `bookings/a-filterable-list-r1.html`, revision `v2` (`d63068cd-efbc-4844-94cb-e32caceda306`)
-- Export: `design/features/bookings/a-filterable-list-r1.html`
+- Export: `design/features/bookings/bookings.html`
 - Approved states: desktop, narrow, keyboard focus, loading, empty list, empty search, error, success
-- Notes and criteria: `design/features/bookings/a-filterable-list-r1.md`
 
 ## Visual direction
 Calm, data-first, quiet. Canvas #f6f5f1, surface #ffffff, text #1b1f23, one teal accent #0f766e for the primary action and the active filter. Inter at 14 px for body. 4 px spacing grid, dense rows. No gradients, no second accent.
+
+## Interaction notes and acceptance criteria
+- Typing "zzz" in the search shows "No bookings match ‘zzz’" and a "Clear search" button.
+- "Clear search" empties the field, restores the full list and moves focus to the search field.
 
 ## Open items
 - Inter is not installed in the capture image, so type was checked in a fallback face.
