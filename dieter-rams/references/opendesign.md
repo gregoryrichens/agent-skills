@@ -251,7 +251,7 @@ What this verifies and what it does not:
 - Verified: source-level checks (token drift, undeclared variables, literal values, `od lint`), and visual checks of the exported HTML at the sizes captured (step 4).
 - **Unverified:** anything that renders only live in OpenDesign (its preview frame, comment mode, the editor) and the Inter typeface itself.
 
-For periodic review, export per review, capture both sizes and keep the HTML and PNGs with their commit or date. The saved HTML is the revisioned record.
+Exports and screenshots are scratch files for a check or a review: keep them outside the repo and delete them when it is done. OpenDesign's version history is the record of each revision.
 
 ## Step 7: desktop access
 
