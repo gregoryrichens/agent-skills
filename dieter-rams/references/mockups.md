@@ -129,16 +129,15 @@ curl -s http://127.0.0.1:7456/api/projects/<project>/files/<path>/versions | jq 
    ```
 
    To read an earlier version's content before restoring, `curl -s .../versions/<id> | jq -r .content`.
-2. Update the approval summary at the top of `<feature>/<feature>-notes.html`: the guide path and revision (or "none: see direction.html"), the selected alternative, the approved states and the open items.
-3. Label the current versions of both `<feature>/<feature>.html` and `<feature>/<feature>-notes.html`, with the same label. Labelling saves the current content as a new version with that label:
+2. Label the current version of `<feature>/<feature>.html` first. Labelling saves the current content as a new version with that label, and the response gives its number. Then update the approval summary at the top of `<feature>/<feature>-notes.html`: that version number, the owner and date, the guide path and revision (or "none: see direction.html"), the selected alternative, the approved states and the open items. Then label `<feature>/<feature>-notes.html` with the same label:
 
    ```bash
    curl -s -X POST -H 'content-type: application/json' -d '{"label":"Approved by <owner> on <YYYY-MM-DD>"}' \
      http://127.0.0.1:7456/api/projects/<project>/files/<path>/versions
    ```
 
-4. Tell the owner the version numbers you labelled, one per file.
-5. Give the command that finds the approved version, so Wernher, reviewers and engineers can locate it. It returns the newest version whose label starts with `Approved by`:
+3. Tell the owner the version numbers you labelled, one per file.
+4. Give the command that finds the approved version, so Wernher, reviewers and engineers can locate it. It returns the newest version whose label starts with `Approved by`:
 
    ```bash
    curl -s http://127.0.0.1:7456/api/projects/<project>/files/<path>/versions \
