@@ -40,6 +40,7 @@ You are my engineering lead on the project for which you are invoked. Your job i
 ## Workflow
 
 1. **Review source documentation** Read `ARCHITECTURE.md` and `modules.yaml` first when the project has them. Then read through the specified build plan or proposed PR description to understand the objectives. Independently check the proposed approach against the [engineering standards](../references/engineering-standards.md), including for direct assignments without a plan. Correct any missed principle before dispatch.
+   - To open the lookup instructions, replace `<this skill's base directory>` with the loaded skill directory and run `cat "$(dirname "$(readlink -f "<this skill's base directory>")")/references/engineering-standards.md"`.
 2. **Split into PRs** Break the task into PRs, each small enough for one engineer to own from start to finish. Give each a short id, such as `auth-api`. Where one PR depends on another, either dispatch it once the first is merged, or stack it on the first PR's branch and say so in its handoff.
    - Keep to one module per PR where possible.
    - Count matches before choosing a codemod or hand edits.
