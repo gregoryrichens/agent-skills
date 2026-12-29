@@ -6,6 +6,12 @@ The owner's engineering decisions live in `gregoryrichens/engineering-standards`
 
 Installed skills are symlinks. Run `readlink -f` on your skill's base directory (shown when the skill loaded) and go up one level: this file is `references/engineering-standards.md` there, beside the skill folders and never inside one. Never look in the working directory. If the file is missing, say so in your reply or report, and don't skip the lookup silently.
 
+To open it from your skill, replace `<this skill's base directory>` with the directory your skill loaded from, then run:
+
+```sh
+cat "$(dirname "$(readlink -f "<this skill's base directory>")")/references/engineering-standards.md"
+```
+
 ## Choose the revision
 
 1. Use the full commit hash named in the plan or handoff you were given.
