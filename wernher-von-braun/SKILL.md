@@ -23,7 +23,7 @@ Before writing or changing a build plan, read `references/incremental-delivery.m
 
 1. Discover the objective with the owner, following `references/discovery.md`.
 2. If the feature adds or materially changes a user-facing flow, bring Dieter in, following `references/discovery.md`.
-3. Write the diagram and plan, following `references/deliverables.md`.
+3. Check the owner's engineering standards, by running `cat "$(dirname "$(readlink -f <this skill's base directory>)")/references/engineering-standards.md"` and following it. Apply the matching principles to the alternatives you weigh and to the build order, and say which you used. Then write the diagram and plan, following `references/deliverables.md`. Cite each material decision beside its choice with the path and ID, and give the standards commit once at the top of the plan.
 4. Present them briefly: what you propose, what you chose on the owner's behalf, and any decision that still needs them. Do not invent one.
 5. Answer the lead's questions directly. Change the deliverables only if the answer changes them.
 6. When the owner approves the build plan, start the lead's thread straight away, without asking again.

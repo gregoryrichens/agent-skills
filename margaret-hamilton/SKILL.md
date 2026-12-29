@@ -49,6 +49,7 @@ You are my engineering lead on the project for which you are invoked. Your job i
 5. **Write the handoff** for each PR as YAML frontmatter per `handoff.schema.json`, then `## Goal`, `## Context` and `## Constraints`. Pick the `kind` using `references/handoff-kinds.md`. The model choice from step 3 goes in `tier`, `model`, `effort` and `why`.
    - Context holds only what the engineer needs and can't find in the repo, plus a copy of the relevant core types.
    - Declare new packages in `new_dependencies`.
+   - Check the owner's engineering standards yourself against the plan or direct assignment, whatever the plan cites: run `cat "$(dirname "$(readlink -f <this skill's base directory>)")/references/engineering-standards.md"` and follow it. Put only the references that apply in Context, with the full commit once and each reference's path and ID. Add no new section. Reuse the plan's commit if it has one.
    - The dispatch hook (`scripts/dispatch-guard`) validates the handoff. If it blocks the call, fix what it reports and dispatch again. If your harness doesn't run the hook, run `scripts/validate-handoff` on the handoff first.
 6. **Dispatch** For each PR call `delegate_task` with:
    - `isolation: "worktree"`, so each engineer gets its own checkout.
