@@ -104,6 +104,14 @@ find ~/.claude/skills ~/.agents/skills ~/.claude/agents -maxdepth 1 -type l ! -e
 
 To update, run `git pull` inside the repo folder. The symlinks pick up changes straight away.
 
+### 6. Open the engineering standards from an installed skill
+
+The skills link to `references/engineering-standards.md` in this repo. An installed skill is a symlink, so a relative link from the skill's own folder can point at the wrong place. From an installed skill, open the file with this command, replacing `<this skill's base directory>` with the folder the skill loaded from:
+
+```bash
+cat "$(dirname "$(readlink -f "<this skill's base directory>")")/references/engineering-standards.md"
+```
+
 ## Checks
 
 Run these inside the sandbox. They need `pre-commit`.
