@@ -1,5 +1,12 @@
 # Review Checklist
 
+## Requirements
+
+- [ ] Is each requirement in the request met in the diff, not just claimed in the PR description?
+- [ ] Does the diff stay within the intended outcome?
+- [ ] Are the engineering standards the request lists, and any others that apply, followed?
+- [ ] Is each prior finding fixed, and did a fix break something else?
+
 ## Correctness
 
 - [ ] Does the change do what it claims to?

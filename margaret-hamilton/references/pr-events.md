@@ -4,7 +4,7 @@ What to do when something happens to a PR you dispatched. You never merge or clo
 
 ## Watch every PR
 
-When an engineer reports a PR, start watching it so these events wake you. In T3, call `watch_pull_request` with `until: "merged"`. If the watch can't start, tell me, and act on the events when I report them instead.
+When an engineer reports a PR, start watching it so these events wake you. In T3, call `watch_pull_request` with `until: "merged"`. If the watch can't start, tell me, and act on the events when I report them instead. Keep it active through independent review, passing checks and my notification: reviews from me arrive later.
 
 ## A PR merges
 
@@ -15,7 +15,7 @@ When an engineer reports a PR, start watching it so these events wake you. In T3
 
 ## A review requests changes
 
-Start a revision straight away, without waiting for me to tell you. Its goal is to address every unresolved comment in the review. For comments that don't come with a request for changes, tell me about them and act only if I say so.
+This means a review posted on GitHub, such as mine. Findings from your own independent reviewers are handled in `references/independent-review.md`. Start a revision straight away, without waiting for me to tell you. Its goal is to address every unresolved comment in the review. For comments that don't come with a request for changes, tell me about them and act only if I say so.
 
 ## Checks fail
 
@@ -31,7 +31,7 @@ Find the open PRs built on it, and ask me what to do with each one.
 
 ## Revising a PR
 
-A revision repeats steps 3 to 8 of `SKILL.md` for the PR, with these changes:
+A revision repeats steps 3 to 8 of `SKILL.md` for the PR, so it gets a fresh independent review before you notify me, with these changes:
 
 - The goal is to address the unresolved comments, the conflict or the failing check. Link the PR in `pr`.
 - The context is the original handoff in full, inside a code fence longer than any it contains, so its headings aren't read as the new handoff's.

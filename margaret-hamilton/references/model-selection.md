@@ -74,3 +74,13 @@ The display names are not the IDs `delegate_task` accepts. The IDs for each tier
 ```
 
 If the provider doesn't offer the effort level you chose, use the nearest level it does offer and note that in the handoff's `Why`.
+
+## Reviewer model
+
+Review dispatches (see [`independent-review.md`](independent-review.md)) don't use the steps above. The reviewer is always an Opus-tier model, whatever tier the engineer used, at `high` effort. `validate-handoff` rejects a review whose target isn't one of the `opus` ids with a `t3` entry in [`models.yaml`](../models.yaml).
+
+Pick the provider in this order, and use the first that applies:
+
+1. A provider I named or limited you to. `SKILL.md` step 3 limits you to Anthropic models for now.
+2. Otherwise, a provider other than the engineer's, so that the reviewer doesn't share the engineer's blind spots. It needs an Opus-tier `t3` id in `models.yaml` that `orchestrator_capabilities` lists as available, and a price that fits any budget I set. A model with no price listed fits.
+3. The engineer's own provider.

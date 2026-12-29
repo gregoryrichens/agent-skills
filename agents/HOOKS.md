@@ -12,7 +12,14 @@ A call is blocked by exiting with code 2, and the agent sees what the hook wrote
 
 ### Dispatch guard
 
-**Enforces:** every `delegate_task` call carries a handoff that passes `validate-handoff`. It also blocks the call if the guard or the validator is missing or not executable, `jq` is missing, the hook input isn't JSON, or `task` is missing or empty.
+**Enforces:** every `delegate_task` call carries a task that passes `validate-handoff`. The guard stays thin: it passes the call's `role` and `target` to the validator, which does the checking. An engineer task must be a valid handoff. A review task, meaning one that starts with `Use the code-reviewer skill.` or is sent with `role: "review"`, must instead have:
+
+- `role: "review"`,
+- a `target` whose `providerInstanceId` and `model` are an Opus-tier id with a `t3` entry in [`models.yaml`](../margaret-hamilton/models.yaml),
+- the sections `## Pull request` (a PR link and full 40-character `Base` and `Head` SHAs that differ), `## Intended outcome`, `## Requirements`, `## Prior findings` and `## Standards`, none empty,
+- no engineer handoff inside it: no `Use the scotty skill.` line and no frontmatter with `kind` or `done_checks`.
+
+A handoff sent as a review fails on several of these at once. The guard also blocks the call if the guard or the validator is missing or not executable, `jq` is missing, the hook input isn't JSON, or `task` is missing or empty.
 
 **Declared:** matcher `mcp__t3-code__delegate_task`, running [`margaret-hamilton/scripts/dispatch-guard`](../margaret-hamilton/scripts/dispatch-guard). The command finds the script through `${CLAUDE_PLUGIN_ROOT}`, which Claude Code sets to the skill's own folder for hooks declared in a skill. The command checks that the guard exists before running it, because a hook pointing at a missing script doesn't block.
 
@@ -20,13 +27,16 @@ A call is blocked by exiting with code 2, and the agent sees what the hook wrote
 
 - Other ways to start or instruct an agent: a native subagent tool, T3's `t3_thread_launch`, `create_threads` or `t3_thread_send`, or a CLI run through Bash. A `delegate_task` served under any other MCP server name is missed too.
 - Overlap between two wildcard entries. `validate-handoff` tests each plain-path entry (no `*`, `?` or `[`) against the entries of the other lists, in both directions, but doesn't compare two wildcard entries: `src/*.py` in `create` and `**/*.py` in `do_not_touch` pass dispatch. Scotty's scope guard and `check-scope` still block those edits later.
-- Anything but the handoff's format. It doesn't check that the human approved the plan, that `target` matches the handoff's model and effort, that the task starts with `Use the scotty skill.`, or any rule marked "judgment" in `handoff-kinds.md`.
+- That a review happens at all, or that it is fresh, independent, or of the PR's current head. Those rules are in [`independent-review.md`](../margaret-hamilton/references/independent-review.md), and the guard can't see the PR. It checks that a dispatch has the shape of a review, not that its SHAs are the PR's live ones.
+- That the reviewer's provider differs from the engineer's. The guard doesn't know the engineer's target. It checks only that the reviewer is Opus-tier.
+- Whether Margaret notifies the owner before a review approves, or on a stale approval. A message isn't a `delegate_task` call.
+- Anything but the format of the handoff or review request. It doesn't check that the human approved the plan, that `target` matches the handoff's model and effort, that the task starts with `Use the scotty skill.`, or any rule marked "judgment" in `handoff-kinds.md`.
 - A hook that the harness cancels or times out before it exits.
 - Sessions that never load the skill. There is no check until the skill is invoked.
 - Once the skill loads, the hook applies for the rest of the session, including to `delegate_task` calls that have nothing to do with Margaret.
 - Behaviour in subagents and after compaction is untested.
 
-**Porting:** reuse the script as it is and write only the config. Codex CLI and Antigravity have a `PreToolUse` hook and Gemini CLI has `BeforeTool`; each can block a call. In the config, set the matcher to that harness's name for `delegate_task`, use that harness's way of locating the script, and keep the existence check. The script needs stdin to be JSON with the handoff at `tool_input.task`; if a harness puts it elsewhere, map it in the config's command.
+**Porting:** reuse the script as it is and write only the config. Codex CLI and Antigravity have a `PreToolUse` hook and Gemini CLI has `BeforeTool`; each can block a call. In the config, set the matcher to that harness's name for `delegate_task`, use that harness's way of locating the script, and keep the existence check. The script needs stdin to be JSON with the handoff at `tool_input.task`, and the role and target, when there are any, at `tool_input.role` and `tool_input.target`; if a harness puts it elsewhere, map it in the config's command.
 
 ### No file edits
 
