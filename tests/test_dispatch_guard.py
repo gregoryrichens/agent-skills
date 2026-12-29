@@ -157,10 +157,11 @@ class DispatchGuardTest(GuardCase):
                 self.assert_blocked(result, "tool_input.task is missing, empty or not a string")
 
 
-class ReviewScenarioDispatchTest(GuardCase):
-    """The dispatches that each evaluation in references/evaluation.md expects, in order. The guard must
-    allow every one of them. Sending the notification and the other steps are judgment, so they are
-    only evaluated there."""
+class ReviewDispatchSequenceTest(GuardCase):
+    """The guard allows the dispatches that a review flow in references/independent-review.md makes, in
+    order. These tests check only that each dispatch is well formed. They say nothing about whether
+    Margaret chooses to send it or when she notifies the owner. Only the live runs recorded in
+    references/evaluation.md evaluate that."""
 
     FIRST, SECOND, THIRD = "1" * 40, "2" * 40, "3" * 40
 
@@ -171,10 +172,7 @@ class ReviewScenarioDispatchTest(GuardCase):
     def revision(self):
         return self.dispatch(PREAMBLE + VALID_HANDOFFS["revision"], role="implementation")
 
-    def test_clean_pass_and_advisory_each_need_one_review(self):
-        self.assert_allowed(self.review(review_task(head=self.FIRST)))
-
-    def test_blockers_lead_to_a_revision_and_a_fresh_review_of_the_new_head(self):
+    def test_review_revision_and_re_review_of_the_new_head_are_allowed(self):
         prior = f"1. `src/report/cli.py:12` drops the flag. Accepted. Fixed in {self.SECOND[:7]}."
         self.assert_allowed(
             self.review(review_task(head=self.FIRST)),
@@ -182,27 +180,24 @@ class ReviewScenarioDispatchTest(GuardCase):
             self.review(review_task(head=self.SECOND, prior=prior)),
         )
 
-    def test_a_dispute_leads_to_no_dispatch_until_the_owner_decides_then_a_fresh_review(self):
+    def test_re_review_of_the_same_head_after_an_owner_ruling_is_allowed(self):
         prior = "1. Disputed: `cli.py:3`. The owner decided the finding stands."
         self.assert_allowed(
             self.review(review_task(head=self.FIRST)),
             self.review(review_task(head=self.SECOND, prior=prior)),
         )
 
-    def test_a_scope_change_needs_a_full_review_request(self):
+    def test_full_review_request_after_a_scope_change_is_allowed(self):
         outcome = "Full review: the revision changed the design and touches files outside the first handoff."
         self.assert_allowed(
             self.review(review_task(head=self.SECOND, outcome=outcome, prior="1. See thread."))
         )
 
-    def test_a_push_during_review_gets_a_new_review_for_the_new_head(self):
+    def test_review_of_a_new_head_after_the_head_moved_is_allowed(self):
+        prior = "None. The earlier review was cancelled: the head moved."
         self.assert_allowed(
             self.review(review_task(head=self.FIRST)),
-            self.review(
-                review_task(
-                    head=self.THIRD, prior="None. The earlier review was cancelled: the head moved."
-                )
-            ),
+            self.review(review_task(head=self.THIRD, prior=prior)),
         )
 
 

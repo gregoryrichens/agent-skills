@@ -6,15 +6,15 @@ Every time an engineer reports a PR, and every time one pushes a revision, a fre
 
 1. Read the live PR with `gh pr view <number> --json url,baseRefOid,headRefOid`. These are the PR link, the base SHA and the head SHA the review is for.
 2. Choose the reviewer's model with the reviewer section of `references/model-selection.md`.
-3. Call `delegate_task` with:
+3. Write the task: `Use the code-reviewer skill.`, a blank line, then the request below.
+4. Check the task before you send it. The hook (`scripts/dispatch-guard`) does this when the harness runs it. If your harness doesn't run the hook, run the validator yourself, with the task on stdin and the same role and target you are about to send: `scripts/validate-handoff --role review --target '<target as JSON>' -`. Don't call `delegate_task` until it exits 0.
+5. Call `delegate_task` with:
    - `role: "review"`, `mode: "async"`, and `target` set to the provider, model and effort from step 2.
    - `isolation: "worktree"` only when the reviewer has to run the code.
-   - `task`: `Use the code-reviewer skill.`, a blank line, then the request below.
+   - `task`: the task from step 3.
 
    Every review is a new `delegate_task`, and each lands in its own thread that I can open. Never send a review or a re-check to an earlier reviewer's thread with `t3_thread_send`. Keep the thread link `delegate_task` returns.
-
-   The hook checks the call. If your harness doesn't run the hook, run the validator yourself first, with the task on stdin and the same role and target: `scripts/validate-handoff --role review --target '<target as JSON>' -`. Dispatch only when it exits 0.
-4. Set the PR's status to `in review`. Keep its watch active until the PR merges: the review doesn't replace it.
+6. Set the PR's status to `in review`. Keep its watch active until the PR merges: the review doesn't replace it.
 
 ## The review request
 
