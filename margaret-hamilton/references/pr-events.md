@@ -17,6 +17,10 @@ When an engineer reports a PR, start watching it so these events wake you. In T3
 
 This means a review posted on GitHub, such as mine. Findings from your own independent reviewers are handled in `references/independent-review.md`. Start a revision straight away, without waiting for me to tell you. Its goal is to address every unresolved comment in the review. For comments that don't come with a request for changes, tell me about them and act only if I say so.
 
+## Checks pass
+
+Passing checks never notify me by themselves, and they never start or replace a review. If an independent review has approved the PR and was only waiting on the checks, follow "Approved while checks are pending" in `references/independent-review.md`. Otherwise record that the checks pass and wait for the review.
+
 ## Checks fail
 
 Send the PR back to its engineer as a revision. Include the name of the failing check and its output.
