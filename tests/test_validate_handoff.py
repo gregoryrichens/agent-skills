@@ -299,6 +299,15 @@ OPUS = {"providerInstanceId": "claudeAgent", "model": "claude-opus-5-5"}
 OPUS_OTHER_FAMILY = {"providerInstanceId": "codex", "model": "gpt-6.2-astra"}
 
 
+REVIEW_HEADINGS = (
+    "## Pull request",
+    "## Intended outcome",
+    "## Requirements",
+    "## Prior findings",
+    "## Standards",
+)
+
+
 def review_task(
     base=BASE_SHA, head=HEAD_SHA, prior="None.", outcome="Add the --json flag.", extra=""
 ):
@@ -714,16 +723,27 @@ class ReviewDispatch(unittest.TestCase):
                 self.assert_rejected("the task is an engineer handoff, not a review request", task)
 
     def test_review_request_sections_are_required(self):
-        for heading in (
-            "## Pull request",
-            "## Intended outcome",
-            "## Requirements",
-            "## Prior findings",
-            "## Standards",
-        ):
+        for heading in REVIEW_HEADINGS:
             with self.subTest(heading=heading):
                 task = review_task().replace(heading + "\n", "## Other\n")
                 self.assert_rejected(f"missing heading '{heading}'", task)
+
+    def test_review_without_any_heading_reports_every_section_missing(self):
+        fenced = "```markdown\n" + review_task().split("\n", 2)[2] + "```\n"
+        cases = {
+            "plain prose": "Use the code-reviewer skill.\n\nPlease review PR 42 for me.\n",
+            "preamble only": "Use the code-reviewer skill.\n",
+            "headings only inside a code fence": "Use the code-reviewer skill.\n\n" + fenced,
+        }
+        for name, task in cases.items():
+            with self.subTest(name):
+                result = run(*review_args(), "-", stdin=task)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertEqual(
+                    result.stderr.splitlines(),
+                    [f"-: missing heading '{h}'" for h in REVIEW_HEADINGS],
+                )
 
     def test_empty_and_duplicate_sections_are_rejected(self):
         self.assert_rejected(

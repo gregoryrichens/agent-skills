@@ -68,6 +68,8 @@ When the engineer pushes a fix, start a new review as above. Put every earlier f
 
 A revision that changes the PR's scope or design, such as files outside the original handoff's scope or a different approach, needs a full review: say so in Intended outcome, so the reviewer reads the whole diff as it would a new PR.
 
+It also needs my ruling on the new scope, which you ask for as `references/pr-events.md` says. The ruling and the review run side by side and finish in either order. Until I rule, the scope decision is open: an approval that arrives first is kept with its SHA and nothing is announced. See "Scope decision pending" below.
+
 ## When the head moves
 
 The head SHA you gave the reviewer can change before the review ends, because the engineer or someone else pushes. Compare the live head with the review's head SHA when the verdict arrives, and again immediately before you notify me. A mismatch makes the approval stale: discard it, cancel any review still running with `task_cancel`, and start a new review for the new head. Never notify on a stale approval.
@@ -81,7 +83,8 @@ Notify me only when all of these hold at the moment you send the message:
 1. The latest review's verdict is approve or approve with nits.
 2. The live head equals the SHA that review read.
 3. The PR's checks pass on GitHub, and no dispute or accepted blocker is open.
-4. You haven't already notified me for this head.
+4. No scope decision is waiting for me. A revision that changed the PR's scope or design has my ruling that the new scope stands.
+5. You haven't already notified me for this head.
 
 Send "Pull Request Ready!" (or "Pull Request Updated!" after a revision) with the PR link, the reviewed SHA, the reviewer's thread link and the advisory notes in the reviewer's words. Note the head SHA you notified for. Then keep watching the PR.
 
@@ -90,3 +93,12 @@ Send "Pull Request Ready!" (or "Pull Request Updated!" after a revision) with th
 An approval belongs to the head SHA the reviewer read, not to the PR. When conditions 1 to 3 hold except that the checks are still running, don't notify. Keep the verdict and its SHA, leave the status as `in review` and keep the watch. Checks that finish passing wake you through the watch.
 
 On that wake, run the check above from condition 1. If the head is still the reviewed SHA and nothing else is open, notify me once. If the head has moved, the approval is stale: follow "When the head moves", and the new review runs the check again when it ends. If the checks failed, follow "Checks fail" in `references/pr-events.md`. If you already notified me for this head, send nothing: repeated wakes for the same head and verdict never produce a second message.
+
+## Scope decision pending
+
+Asking me to rule on a changed scope or design (see "Review the revision") opens a scope decision. It stays open until I answer. An approval of the revision's head, even a full review's, doesn't close it, and neither do passing checks.
+
+- **Approval arrives first.** Don't notify. Keep the verdict and its SHA, leave the status as `in review`, and keep the watch. Don't tell me the PR is ready or updated: my question about the scope is the only message I should get.
+- **I approve the scope.** Run the check from "Notify me" again from condition 1. Read the live head and the checks afresh. If the head is still the reviewed SHA and the other conditions hold, notify me once. If the head has moved, the approval is stale: follow "When the head moves". If the review hasn't finished, wait for its verdict.
+- **I reject the scope.** Discard the approval, even for the current head. Cancel any review still running with `task_cancel`. Send the PR back to its engineer as a revision that carries my ruling, with the scope I want, and set the status to `in revision`. The revised head gets a new review, which is a full review again if its scope or design still differs from the original handoff's.
+- **The wake is a different event.** A review verdict or passing checks that arrive while the decision is open run the check above and stop at condition 4.

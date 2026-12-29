@@ -11,6 +11,7 @@ from test_validate_handoff import (
     INVALID_HANDOFFS,
     OPUS,
     OPUS_OTHER_FAMILY,
+    REVIEW_HEADINGS,
     VALID_HANDOFFS,
     review_task,
 )
@@ -100,6 +101,19 @@ class DispatchGuardTest(GuardCase):
             with self.subTest(name):
                 self.assert_blocked(result, reason)
 
+    def test_review_with_no_headings_is_blocked_with_each_missing_section(self):
+        fenced = "```\n" + review_task().split("\n", 2)[2] + "```\n"
+        for name, task in {
+            "prose only": "Use the code-reviewer skill.\n\nPlease review PR 42.\n",
+            "headings only in a code fence": "Use the code-reviewer skill.\n\n" + fenced,
+        }.items():
+            with self.subTest(name):
+                result = self.review(task)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+                for heading in REVIEW_HEADINGS:
+                    self.assertIn(f"missing heading '{heading}'", result.stderr)
+
     def test_missing_validator_is_blocked(self):
         result = self.dispatch(VALID_HANDOFFS["feature"], DISPATCH_GUARD_VALIDATOR="/nonexistent")
         self.assert_blocked(result, "missing or not executable: /nonexistent")
@@ -181,10 +195,10 @@ class ReviewDispatchSequenceTest(GuardCase):
         )
 
     def test_re_review_of_the_same_head_after_an_owner_ruling_is_allowed(self):
-        prior = "1. Disputed: `cli.py:3`. The owner decided the finding stands."
+        prior = "1. Disputed: `cli.py:3`. The owner overruled it, so the head is unchanged."
         self.assert_allowed(
             self.review(review_task(head=self.FIRST)),
-            self.review(review_task(head=self.SECOND, prior=prior)),
+            self.review(review_task(head=self.FIRST, prior=prior)),
         )
 
     def test_full_review_request_after_a_scope_change_is_allowed(self):

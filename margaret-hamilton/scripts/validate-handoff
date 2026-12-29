@@ -250,8 +250,9 @@ def section_texts(text):
     """(heading, text up to the next level 1 or 2 heading) for each heading outside fenced code."""
     lines = text.split("\n")
     found = list(headings_in(text))
-    ends = [index for index, _ in found[1:]] + [len(lines)]
-    return [(heading, "\n".join(lines[start + 1 : end])) for (start, heading), end in zip(found, ends, strict=True)]
+    starts = [index for index, _ in found]
+    ends = starts[1:] + [len(lines)]  # one longer than starts when there are no headings; zip drops it
+    return [(heading, "\n".join(lines[start + 1 : end])) for (start, heading), end in zip(found, ends, strict=False)]
 
 
 def opus_models(path):
