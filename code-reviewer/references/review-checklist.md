@@ -14,7 +14,10 @@
 
 ## Readability
 
-- [ ] Clear names, no dead code?
+- [ ] No dead code?
+- [ ] Does the change invent new terms that are nonsensical or not explained?
+- [ ] Could a human understandably follow all edited files?
+- [ ] Could an agent?
 - [ ] Comments explain *why*, not *what*?
 
 ## Tests
