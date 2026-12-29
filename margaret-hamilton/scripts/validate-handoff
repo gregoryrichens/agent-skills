@@ -289,7 +289,8 @@ def check_review_target(target, models_path):
     pair = (target.get("providerInstanceId"), target.get("model"))
     if pair in allowed:
         return []
-    return [f"review target {show('/'.join(map(str, pair)))} is not in the Opus tier of models.yaml; use one of {choices}"]
+    given = show("/".join(map(str, pair)))
+    return [f"review target {given} is not in the Opus tier of models.yaml; use one of {choices}"]
 
 
 def check_review_masquerade(text):
