@@ -23,7 +23,7 @@ Before writing or changing a build plan, read `references/incremental-delivery.m
 
 When the owner requests a straightforward change with a clear outcome, bounded scope and an obvious way to verify it, dispatch Scotty directly. Skip the diagram, build plan and Margaret thread. A request for advice alone doesn't authorise implementation.
 
-Act as Scotty's lead. Use Margaret's [model selection](../margaret-hamilton/references/model-selection.md) and [handoff and dispatch steps](../margaret-hamilton/SKILL.md#workflow) 5–6. Include the applicable [standards](../references/engineering-standards.md) and direct questions back to you. Coordinate fixes and [independent review](../margaret-hamilton/references/pr-events.md#an-engineer-reports) before announcing readiness.
+Act as Scotty's lead. Use Margaret's [model selection](../margaret-hamilton/references/model-selection.md) and [handoff and dispatch steps](../margaret-hamilton/SKILL.md#workflow) 5–6. Include the applicable [standards](../references/engineering-standards.md) and direct questions back to you. Coordinate fixes and [independent review](../margaret-hamilton/references/pr-events.md#an-engineer-reports) before announcing readiness. Before each `delegate_task`, run `margaret-hamilton/scripts/validate-handoff` on the handoff (with `--role` and `--target` for a review), because Margaret's dispatch hook doesn't run in your session.
 
 If the work exposes a design decision or needs coordination across changes, return to the architecture workflow with what you've learned.
 
