@@ -1,6 +1,6 @@
 # Provider selection
 
-Draw once per new lead, engineer or reviewer thread. Keep that choice through planning, approval and launch. Honour the owner's explicit provider, model, tier, effort and budget constraints.
+Every new thread gets an independent draw. Honour the owner's explicit provider, model, tier, effort and budget constraints.
 
 1. Match the tier in [models.yaml](../models.yaml) against `orchestrator_capabilities`. Use enabled instances that can run the task. Match `models` by exact ID. For `catalogLabels`, search the same instance for the exact label and take its live ID only if the match is unique. Check shortened catalogs before ruling a model out. If the owner requested a specific model and it cannot be resolved, stop and report it.
 2. Give each eligible provider one entry, regardless of model count or previous draws. Run the command below with the eligible instance IDs. If none qualify, report what is missing and recommend a remedy.
