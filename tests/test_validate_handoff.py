@@ -683,6 +683,11 @@ class ReviewDispatch(unittest.TestCase):
         )
         self.assertEqual(self.check(task), (0, ""))
 
+    def test_review_effort_is_not_checked(self):
+        """agents/HOOKS.md says so: only the provider and the model of the target are read."""
+        target = OPUS | {"options": {"effort": "low"}}
+        self.assertEqual(self.check(args=review_args(target=target)), (0, ""))
+
     def test_review_without_a_target_is_rejected(self):
         self.assert_rejected("review dispatch has no target", args=("--role", "review"))
 
@@ -718,6 +723,39 @@ class ReviewDispatch(unittest.TestCase):
             + VALID_HANDOFFS["feature"],
             "with the review role": "Use the scotty skill.\n\n" + VALID_HANDOFFS["feature"],
             "inside a review request": review_task(extra="\nUse the scotty skill.\n"),
+        }.items():
+            with self.subTest(name):
+                self.assert_rejected("the task is an engineer handoff, not a review request", task)
+
+    def test_quoted_examples_and_horizontal_rules_are_part_of_a_valid_review(self):
+        quoted = (
+            "\n```markdown\nUse the scotty skill.\n\n---\nkind: feature\n---\n## Goal\n```\n"
+            "\n> Use the scotty skill.\n"
+        )
+        rules = "\n---\n\nkind: feature\n\n---\n"
+        for name, task in {
+            "an engineer handoff quoted in a code block": review_task(extra=quoted),
+            "horizontal rules around a kind line": review_task(extra=rules),
+            "horizontal rules before the first heading": review_task().replace(
+                "\n## Pull request", "\n---\n\n## Pull request", 1
+            ),
+        }.items():
+            with self.subTest(name):
+                self.assertEqual(self.check(task), (0, ""))
+
+    def test_engineer_assignment_in_the_opening_is_rejected_even_next_to_a_fence(self):
+        fenced = "```\nexample\n```\n"
+        opening = "Use the code-reviewer skill.\n\n" + fenced
+        for name, task in {
+            "frontmatter with done_checks": review_task().replace(
+                "Use the code-reviewer skill.\n", opening + "---\ndone_checks: {}\n---\n", 1
+            ),
+            "frontmatter with kind": review_task().replace(
+                "Use the code-reviewer skill.\n", opening + "---\nkind: fix\n---\n", 1
+            ),
+            "the scotty line outside any code block": review_task(
+                extra=fenced + "\nUse the scotty skill.\n"
+            ),
         }.items():
             with self.subTest(name):
                 self.assert_rejected("the task is an engineer handoff, not a review request", task)

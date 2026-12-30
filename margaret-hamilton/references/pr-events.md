@@ -19,7 +19,7 @@ This means a review posted on GitHub, such as mine. Findings from your own indep
 
 ## Checks pass
 
-Passing checks never notify me by themselves, and they never start or replace a review. If an independent review has approved the PR and was only waiting on the checks, follow "Approved while checks are pending" in `references/independent-review.md`. Otherwise record that the checks pass and wait for the review.
+Passing checks never start or replace a review, and they don't notify me by themselves. Run the check in "When to notify me" in `references/independent-review.md`: it says whether the PR can be announced now or has to wait.
 
 ## Checks fail
 

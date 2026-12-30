@@ -101,6 +101,11 @@ class DispatchGuardTest(GuardCase):
             with self.subTest(name):
                 self.assert_blocked(result, reason)
 
+    def test_review_that_quotes_an_example_handoff_is_allowed(self):
+        quoted = "\n```\nUse the scotty skill.\n\n---\nkind: feature\n---\n```\n\n---\n"
+        result = self.review(review_task(extra=quoted))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_review_with_no_headings_is_blocked_with_each_missing_section(self):
         fenced = "```\n" + review_task().split("\n", 2)[2] + "```\n"
         for name, task in {

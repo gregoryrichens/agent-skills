@@ -12,14 +12,12 @@ A call is blocked by exiting with code 2, and the agent sees what the hook wrote
 
 ### Dispatch guard
 
-**Enforces:** every `delegate_task` call carries a task that passes `validate-handoff`. The guard stays thin: it passes the call's `role` and `target` to the validator, which does the checking. An engineer task must be a valid handoff. A review task, meaning one that starts with `Use the code-reviewer skill.` or is sent with `role: "review"`, must instead have:
+**Enforces:** every `delegate_task` call carries a task that passes `validate-handoff`. The guard only passes the task, the call's `role` and its `target` on; the validator does the checking.
 
-- `role: "review"`,
-- a `target` whose `providerInstanceId` and `model` are an Opus-tier id with a `t3` entry in [`models.yaml`](../margaret-hamilton/models.yaml),
-- the sections `## Pull request` (a PR link and full 40-character `Base` and `Head` SHAs that differ), `## Intended outcome`, `## Requirements`, `## Prior findings` and `## Standards`, none empty,
-- no engineer handoff inside it: no `Use the scotty skill.` line and no frontmatter with `kind` or `done_checks`.
+- An engineer task must be a valid handoff.
+- A review task, meaning one that starts with `Use the code-reviewer skill.` or is sent with `role: "review"`, is checked by `check_review` in [`validate-handoff`](../margaret-hamilton/scripts/validate-handoff). It needs `role: "review"`, a `target` whose `providerInstanceId` and `model` are an Opus-tier pair with a `t3` entry in [`models.yaml`](../margaret-hamilton/models.yaml), and the request in the format of [`independent-review.md`](../margaret-hamilton/references/independent-review.md), which is not repeated here. It also rejects an engineer handoff sent as a review request.
 
-A handoff sent as a review fails on several of these at once. The guard also blocks the call if the guard or the validator is missing or not executable, `jq` is missing, the hook input isn't JSON, or `task` is missing or empty.
+The guard also blocks the call if the guard or the validator is missing or not executable, `jq` is missing, the hook input isn't JSON, or `task` is missing or empty.
 
 **Declared:** matcher `mcp__t3-code__delegate_task`, running [`margaret-hamilton/scripts/dispatch-guard`](../margaret-hamilton/scripts/dispatch-guard). The command finds the script through `${CLAUDE_PLUGIN_ROOT}`, which Claude Code sets to the skill's own folder for hooks declared in a skill. The command checks that the guard exists before running it, because a hook pointing at a missing script doesn't block.
 
@@ -30,6 +28,7 @@ A handoff sent as a review fails on several of these at once. The guard also blo
 - That a review happens at all, or that it is fresh, independent, or of the PR's current head. Those rules are in [`independent-review.md`](../margaret-hamilton/references/independent-review.md), and the guard can't see the PR. It checks that a dispatch has the shape of a review, not that its SHAs are the PR's live ones.
 - That the reviewer's provider differs from the engineer's. The guard doesn't know the engineer's target. It checks only that the reviewer is Opus-tier.
 - Whether Margaret notifies the owner before a review approves, or on a stale approval. A message isn't a `delegate_task` call.
+- The reviewer's effort. [`model-selection.md`](../margaret-hamilton/references/model-selection.md) asks for `high`, but the validator reads only `target.providerInstanceId` and `target.model`, never `target.options`. The option's name and values differ by provider (`effortOption` in `models.yaml`), and an engineer's effort goes unchecked the same way, so a review sent at `low` effort passes.
 - Anything but the format of the handoff or review request. It doesn't check that the human approved the plan, that `target` matches the handoff's model and effort, that the task starts with `Use the scotty skill.`, or any rule marked "judgment" in `handoff-kinds.md`.
 - A hook that the harness cancels or times out before it exits.
 - Sessions that never load the skill. There is no check until the skill is invoked.
