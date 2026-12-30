@@ -78,9 +78,9 @@ It also needs my ruling on the new scope. Read the diff of the added files first
 
 ## When to notify me
 
-This is the only place that decides whether to tell me a PR is ready. Run it each time something could make the PR ready: a verdict arrives, the PR's checks pass, I answer a dispute or a scope question, or any other wake for the PR. Read the live head and the checks each time, and again just before you send. Don't trust what a wake message says.
+This is the only place that decides whether to tell me a PR is ready. Run it each time something could make the PR ready: a verdict arrives, the PR's checks pass, I answer a dispute or a scope question, or any other wake for the PR. Read the live head and the checks each time, and again just before you send. Make that last read its own action and decide only after its result returns: never read and send in one command. Don't trust what a wake message says.
 
-Send "Pull Request Ready!" (after a revision, "Pull Request Updated!") only when all of these are true:
+The message's label follows the submission it announces. "Pull Request Ready!" announces the engineer's initial submission: you have sent the engineer no revision for this PR, however often its head moved. "Pull Request Updated!" announces the PR once you have sent its engineer a revision, even if I never received a ready message for it. A checks-passed wake, a reviewer's answer to your clarification or my ruling doesn't change the label. Send it only when all of these are true:
 
 - **Approved.** The latest review's verdict is approve or approve with nits, and a re-review says what became of every prior finding.
 - **Current.** The live head is the SHA that review read.
