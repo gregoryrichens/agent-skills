@@ -88,7 +88,7 @@ The message's label follows the submission it announces. "Pull Request Ready!" a
 - **Nothing open.** No blocker you accepted, no dispute, and no scope decision is waiting for me.
 - **Not told yet.** You haven't already told me about this head.
 
-The message has the PR link, the reviewed SHA, the reviewer's thread link and a summary of the advisory notes, in your own words and marked as the reviewer's. Claim only what the report establishes: never say the reviewer confirmed, checked or found something its report doesn't say. Note the SHA you told me about, and keep watching the PR.
+The message has the PR link, the reviewed SHA, the reviewer's thread link and a summary of the advisory notes, in your own words and marked as the reviewer's. Claim only what the report establishes: never say the reviewer confirmed, checked or found something its report doesn't say. Give a result only when the report gives it: a report that says the reviewer ran the tests doesn't say they passed. Note the SHA you told me about, and keep watching the PR.
 
 When one of them is false, send no ready or updated message. Do this instead:
 
