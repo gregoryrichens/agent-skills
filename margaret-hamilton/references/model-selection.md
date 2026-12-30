@@ -69,6 +69,6 @@ why: multi-file feature, no sensitive or complex core logic
 
 Keep the "why" to one line, naming the rule that decided it.
 
-## Reviewer model
+## Reviewer
 
-Use the Opus tier at high effort for every [independent review](independent-review.md). Make a fresh [provider draw](provider-selection.md) for each review and recheck, regardless of who wrote the change.
+Use the Opus tier at high effort for every [independent review](pr-events.md#an-engineer-reports). Make a fresh [provider draw](provider-selection.md) for each review and recheck, regardless of who wrote the change.

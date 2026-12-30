@@ -293,55 +293,6 @@ EXPECTED_WITH_MODULES = {
 }
 
 
-BASE_SHA = "a" * 40
-HEAD_SHA = "b" * 40
-OPUS = {"providerInstanceId": "claudeAgent", "model": "claude-opus-5-5"}
-OPUS_OTHER_FAMILY = {"providerInstanceId": "codex", "model": "gpt-6.2-astra"}
-
-
-REVIEW_HEADINGS = (
-    "## Pull request",
-    "## Intended outcome",
-    "## Requirements",
-    "## Prior findings",
-    "## Standards",
-)
-
-
-def review_task(
-    base=BASE_SHA, head=HEAD_SHA, prior="None.", outcome="Add the --json flag.", extra=""
-):
-    """A review request in the format of references/independent-review.md."""
-    return f"""Use the code-reviewer skill.
-
-## Pull request
-
-- Link: https://github.com/example/widgets/pull/42
-- Base: {base}
-- Head: {head}
-
-## Intended outcome
-
-{outcome}
-
-## Requirements
-
-- The plain-text output is unchanged.
-
-## Prior findings
-
-{prior}
-
-## Standards
-
-af7fb4593e39c10fceba423d5270a1c05c3b9831 code-design/principles.md code-02
-{extra}"""
-
-
-def review_args(role="review", target=OPUS):
-    return ("--role", role, "--target", json.dumps(target))
-
-
 def run(*args, stdin=None, cwd=ROOT):
     return subprocess.run(
         [str(SCRIPT), *map(str, args)],
@@ -655,196 +606,67 @@ class Modules(unittest.TestCase):
         self.assertTrue(result.stderr.startswith(f"-: {path}: invalid YAML: "), result.stderr)
 
 
-class ReviewDispatch(unittest.TestCase):
-    """validate-handoff on a review request, with the role and target of its dispatch."""
+SHA = "a" * 40
+OPUS = {"providerInstanceId": "claudeAgent", "model": "claude-opus-5-5"}
 
-    def check(self, task=None, args=None):
-        result = run(
-            *(review_args() if args is None else args),
-            "-",
-            stdin=review_task() if task is None else task,
-        )
-        return result.returncode, result.stderr
 
-    def assert_rejected(self, expected, task=None, args=None):
-        status, errors = self.check(task, args)
-        self.assertEqual(status, 1, errors)
-        self.assertIn(expected, errors)
+def review(
+    pr="https://github.com/o/r/pull/1", head=SHA, extra="", text="Intended outcome: fix the bug.\n"
+):
+    return f"---\nkind: review\npr: {pr}\nhead: {head}\n{extra}---\n{text}"
 
-    def test_valid_review_is_accepted_on_either_opus_tier_provider(self):
-        for target in (OPUS, OPUS_OTHER_FAMILY):
-            with self.subTest(target=target):
-                self.assertEqual(self.check(args=review_args(target=target)), (0, ""))
 
-    def test_prior_findings_and_a_full_review_request_are_accepted(self):
-        task = review_task(
-            prior="1. `cli.py:10` returns early. Fixed in abc1234.",
-            outcome="Full review: the design changed.",
-        )
-        self.assertEqual(self.check(task), (0, ""))
+def run_review(task, role="review", target=OPUS):
+    args = ["--target", json.dumps(target)] + (["--role", role] if role else [])
+    return run(*args, "-", stdin=task)
 
-    def test_review_effort_is_not_checked(self):
-        """agents/HOOKS.md says so: only the provider and the model of the target are read."""
-        target = OPUS | {"options": {"effort": "low"}}
-        self.assertEqual(self.check(args=review_args(target=target)), (0, ""))
 
-    def test_review_without_a_target_is_rejected(self):
-        self.assert_rejected("review dispatch has no target", args=("--role", "review"))
+class Reviews(unittest.TestCase):
+    def assert_rejected(self, result, message):
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn(message, result.stderr)
 
-    def test_targets_outside_the_opus_tier_are_rejected(self):
-        wrong = {
-            "sonnet": OPUS | {"model": "claude-sonnet-5-5"},
-            "haiku": OPUS | {"model": "claude-haiku-5-5"},
-            "other tier": OPUS_OTHER_FAMILY | {"model": "gpt-6.2-sol"},
-            "model under another provider": OPUS | {"model": "gpt-6.2-astra"},
-            "unknown model": OPUS | {"model": "claude-opus-9"},
-            "no model": {"providerInstanceId": "claudeAgent"},
-        }
-        for name, target in wrong.items():
-            with self.subTest(name):
+    def test_review_to_an_opus_reviewer_is_valid(self):
+        result = run_review("Use the code-reviewer skill.\n\n" + review())
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+
+    def test_review_needs_the_review_role(self):
+        for role in (None, "implementation"):
+            with self.subTest(role=role):
                 self.assert_rejected(
-                    "is not in the Opus tier of models.yaml", args=review_args(target=target)
+                    run_review(review(), role=role), "must be dispatched with role review"
                 )
 
-    def test_review_role_is_required(self):
-        for role in ("implementation", ""):
-            with self.subTest(role=role):
-                self.assert_rejected("role must be review", args=review_args(role=role))
+    def test_review_needs_an_opus_target(self):
+        for target in (
+            OPUS | {"model": "claude-sonnet-5-5"},
+            OPUS | {"providerInstanceId": "codex"},
+            {},
+        ):
+            with self.subTest(target=target):
+                self.assert_rejected(run_review(review(), target=target), "needs an Opus target")
 
-    def test_review_without_dispatch_options_is_rejected(self):
-        result = run("-", stdin=review_task())
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("role must be review", result.stderr)
-        self.assertIn("review dispatch has no target", result.stderr)
-
-    def test_engineer_handoff_sent_as_a_review_is_rejected(self):
-        for name, task in {
-            "under the review preamble": "Use the code-reviewer skill.\n\n"
-            + VALID_HANDOFFS["feature"],
-            "with the review role": "Use the scotty skill.\n\n" + VALID_HANDOFFS["feature"],
-            "inside a review request": review_task(extra="\nUse the scotty skill.\n"),
-        }.items():
-            with self.subTest(name):
-                self.assert_rejected("the task is an engineer handoff, not a review request", task)
-
-    def test_quoted_examples_and_horizontal_rules_are_part_of_a_valid_review(self):
-        quoted = (
-            "\n```markdown\nUse the scotty skill.\n\n---\nkind: feature\n---\n## Goal\n```\n"
-            "\n> Use the scotty skill.\n"
-        )
-        rules = "\n---\n\nkind: feature\n\n---\n"
-        for name, task in {
-            "an engineer handoff quoted in a code block": review_task(extra=quoted),
-            "horizontal rules around a kind line": review_task(extra=rules),
-            "horizontal rules before the first heading": review_task().replace(
-                "\n## Pull request", "\n---\n\n## Pull request", 1
-            ),
-        }.items():
-            with self.subTest(name):
-                self.assertEqual(self.check(task), (0, ""))
-
-    def test_engineer_assignment_in_the_opening_is_rejected_even_next_to_a_fence(self):
-        fenced = "```\nexample\n```\n"
-        opening = "Use the code-reviewer skill.\n\n" + fenced
-        for name, task in {
-            "frontmatter with done_checks": review_task().replace(
-                "Use the code-reviewer skill.\n", opening + "---\ndone_checks: {}\n---\n", 1
-            ),
-            "frontmatter with kind": review_task().replace(
-                "Use the code-reviewer skill.\n", opening + "---\nkind: fix\n---\n", 1
-            ),
-            "the scotty line outside any code block": review_task(
-                extra=fenced + "\nUse the scotty skill.\n"
-            ),
-        }.items():
-            with self.subTest(name):
-                self.assert_rejected("the task is an engineer handoff, not a review request", task)
-
-    def test_review_request_sections_are_required(self):
-        for heading in REVIEW_HEADINGS:
-            with self.subTest(heading=heading):
-                task = review_task().replace(heading + "\n", "## Other\n")
-                self.assert_rejected(f"missing heading '{heading}'", task)
-
-    def test_review_without_any_heading_reports_every_section_missing(self):
-        fenced = "```markdown\n" + review_task().split("\n", 2)[2] + "```\n"
+    def test_malformed_review_is_rejected(self):
         cases = {
-            "plain prose": "Use the code-reviewer skill.\n\nPlease review PR 42 for me.\n",
-            "preamble only": "Use the code-reviewer skill.\n",
-            "headings only inside a code fence": "Use the code-reviewer skill.\n\n" + fenced,
+            "pr: must be a pull request URL": review(pr="PR 1"),
+            "head: must be a full lowercase commit SHA": review(head="main"),
+            "unknown field 'files'": review(extra="files: {}\n"),
+            "needs a body": review(text="\n"),
         }
-        for name, task in cases.items():
-            with self.subTest(name):
-                result = run(*review_args(), "-", stdin=task)
-                self.assertEqual(result.returncode, 1, result.stderr)
-                self.assertNotIn("Traceback", result.stderr)
-                self.assertEqual(
-                    result.stderr.splitlines(),
-                    [f"-: missing heading '{h}'" for h in REVIEW_HEADINGS],
-                )
+        for message, task in cases.items():
+            with self.subTest(message=message):
+                self.assert_rejected(run_review(task), message)
 
-    def test_empty_and_duplicate_sections_are_rejected(self):
+    def test_engineer_handoff_cannot_use_the_review_role(self):
         self.assert_rejected(
-            "'## Standards' is empty",
-            review_task().replace(
-                "af7fb4593e39c10fceba423d5270a1c05c3b9831 code-design/principles.md code-02", ""
-            ),
-        )
-        self.assert_rejected(
-            "duplicate heading '## Requirements'",
-            review_task(extra="\n## Requirements\n\nAgain.\n"),
+            run_review(handoff()), "role review is only for a handoff with kind review"
         )
 
-    def test_pull_request_details_must_be_real(self):
-        cases = {
-            "'Base:' line": review_task(base="main"),
-            "'Head:' line": review_task(head=HEAD_SHA[:7]),
-            "'Link:' line": review_task().replace(
-                "https://github.com/example/widgets/pull/42", "#42"
-            ),
-            "are the same commit": review_task(head=BASE_SHA),
-        }
-        for expected, task in cases.items():
-            with self.subTest(expected):
-                self.assert_rejected(expected, task)
-
-    def test_models_file_that_cannot_be_read_is_reported(self):
-        self.assert_rejected(
-            "cannot read", args=(*review_args(), "--models", "/nonexistent/models.yaml")
+    def test_engineer_handoff_ignores_other_roles_and_targets(self):
+        result = run_review(
+            handoff(), role="implementation", target=OPUS | {"model": "claude-sonnet-5-5"}
         )
-
-    def test_malformed_target_is_a_usage_error(self):
-        result = run("--role", "review", "--target", "{nope", "-", stdin=review_task())
-        self.assertEqual(result.returncode, 2)
-
-
-class EngineerDispatch(unittest.TestCase):
-    """The role and target of an engineer dispatch don't change what a handoff is checked for."""
-
-    def test_valid_handoffs_still_pass_with_dispatch_options(self):
-        for role in ("implementation", "general", ""):
-            with self.subTest(role=role):
-                result = run(
-                    "--role",
-                    role,
-                    "--target",
-                    json.dumps(OPUS | {"model": "claude-sonnet-5-5"}),
-                    "-",
-                    stdin=handoff(),
-                )
-                self.assertEqual((result.returncode, result.stderr), (0, ""))
-
-    def test_malformed_handoffs_report_the_same_errors_with_and_without_options(self):
-        for name in ("missing-heading", "invalid-tier", "no-files"):
-            with self.subTest(name):
-                plain = run("-", stdin=INVALID_HANDOFFS[name])
-                with_options = run(
-                    *review_args(role="implementation"), "-", stdin=INVALID_HANDOFFS[name]
-                )
-                self.assertEqual(plain.returncode, 1)
-                self.assertEqual(
-                    (with_options.returncode, with_options.stderr), (plain.returncode, plain.stderr)
-                )
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
 
 
 class Usage(unittest.TestCase):
