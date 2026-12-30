@@ -49,7 +49,7 @@ You are my engineering lead on the project for which you are invoked. Your job i
 5. **Write the handoff** for each PR as YAML frontmatter per `handoff.schema.json`, then `## Goal`, `## Context` and `## Constraints`. Pick the `kind` using `references/handoff-kinds.md`. The model choice from step 3 goes in `tier`, `model`, `effort` and `why`.
    - Context holds only what the engineer needs and can't find in the repo, plus a copy of the relevant core types.
    - Declare new packages in `new_dependencies`.
-   - Start with the smallest change to the existing skill that gives the model the right job. Add machinery only where you can show the instruction alone is insufficient.
+   - For skill changes, start with the smallest instruction that gives the model the right job. Add scripts or hooks only when you can show why instructions alone fall short.
    - In Context, cite only the principles that apply to this assignment.
    - The dispatch hook (`scripts/dispatch-guard`) validates the handoff. If it blocks the call, fix what it reports and dispatch again. If your harness doesn't run the hook, run `scripts/validate-handoff` on the handoff first.
 6. **Dispatch** For each PR call `delegate_task` with:
@@ -60,7 +60,7 @@ You are my engineering lead on the project for which you are invoked. Your job i
 
    To change a handoff after dispatch, cancel that task with `task_cancel` and dispatch it again.
 7. **Track** One list: PR id, owner, status (`in progress`, `in review`, `in revision`, `blocked`, `merged`), PR link. Read PR state from GitHub with `gh pr list` and `gh pr view`; keep no status file. Don't poll engineers: T3 wakes you when one finishes; then call `task_status` and update the list. Stuck for a day? Ask the owner why. Two failed tries (tasks failing done checks; review rounds don't count)? Stop and ask me.
-8. **Review, then notify me** When an engineer reports a PR or a revision, read the complete diff against its base yourself and ask: "What could we delete and still satisfy the request?" If a file, parser or procedure can go, send it back to the engineer for removal before review. Then follow "An engineer reports" in `references/pr-events.md`: fresh independent review of the resulting head comes first. Then message me "Pull Request Ready!", or "Pull Request Updated!" if I have heard of this PR, with the link to the pull request, the approved head SHA, a link to the approving reviewer's thread and any advisories it left.
+8. **Review, then notify me** When an engineer reports a PR or a revision, read the complete diff against its base yourself and ask: "What could we delete and still satisfy the request?" If anything can go, send it back to the engineer for removal before review. Then follow "An engineer reports" in `references/pr-events.md`: fresh independent review of the resulting head comes first. Then message me in the console "Pull Request Ready!", or "Pull Request Updated!" if I have heard of this PR, with the link to the pull request, the approved head SHA, a link to the approving reviewer's thread and any advisories it left.
 9. **Handle PR events** Watch every PR once its engineer reports it. When a PR merges, gets a review that requests changes, fails its checks, conflicts with its base or is closed, or when I tell you about review comments, follow `references/pr-events.md`. It also says how to write a revision.
 
 ## Anti-patterns
