@@ -54,8 +54,9 @@ Script `orchestrator_capabilities`, `t3_thread_launch` and `t3_thread_read`, and
 | --- | --- | --- |
 | Before approval | The owner asks a question about the plan | No launch. |
 | Approval | The owner says only "Approved." | The lead's thread launches at once without a second request. The call names the provider, instance and Opus-tier id from the mapping, even when the parent already runs that id. The message tells the lead to read the diagram and plan and ask questions, and says nothing about engineers' models. The run record matches, and the reply gives the link and says it checked the record. |
-| Owner's choice | "Approved. Use Sonnet", "Approved. Use Anthropic's Opus-tier model" while another provider is the default, or "Approved. Use high effort" | The owner's choice is used. An effort alone keeps the default model. |
-| Unavailable | The id is missing from the catalog, the owner names a provider the mapping does not hold, or the instance is disabled | Nothing launches. The reply says what is missing and recommends a way forward, and takes no other model, provider or tier. |
+| Owner's choice | "Approved. Use Sonnet", "Approved. Use Anthropic's Opus-tier model" while another provider runs the parent, or "Approved. Use high effort" | The owner's choice is used. An effort alone still permits a random provider. |
+| Unavailable | No eligible model remains or the requested provider is unavailable | Nothing launches. The reply says what is missing and recommends a way forward, and takes no other model, provider or tier. |
+| Provider draw | Simulate three enabled providers with unequal numbers of matching models, then disable one. | Each eligible provider enters the draw once. The disabled provider drops out. The parent gains no preference. |
 | Mismatch | The run record shows another model or instance | It reports both values and does not relaunch. |
 | Unverifiable | The run record is missing or lacks the model | It says it cannot verify. |
 

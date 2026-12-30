@@ -54,7 +54,9 @@ If a subagent fails its done checks:
 
 Never move a subtask down a tier after a failure.
 
-## Step 4: record the choice
+## Step 4: draw a provider and record the choice
+
+Follow [provider selection](provider-selection.md) for this tier and effort.
 
 Put the choice in the handoff's frontmatter, and pass the same model and effort when you call `delegate_task`:
 
@@ -67,20 +69,6 @@ why: multi-file feature, no sensitive or complex core logic
 
 Keep the "why" to one line, naming the rule that decided it.
 
-The display names are not the IDs `delegate_task` accepts. The IDs for each tier are under `t3` in [`models.yaml`](../models.yaml). Call `orchestrator_capabilities` to confirm them and to get the provider's `providerInstanceId`, the model id, and its effort option name and values, then pass them in `target`, e.g.:
-
-```json
-{ "providerInstanceId": "<from orchestrator_capabilities>", "model": "<model id>", "options": { "effort": "medium" } }
-```
-
-If the provider doesn't offer the effort level you chose, use the nearest level it does offer and note that in the handoff's `Why`.
-
 ## Reviewer model
 
-Review dispatches (see [`independent-review.md`](independent-review.md)) don't use the steps above. The reviewer is always an Opus-tier model, whatever tier the engineer used, at `high` effort. `validate-handoff` rejects a review whose target isn't one of the `opus` ids with a `t3` entry in [`models.yaml`](../models.yaml).
-
-Pick the provider in this order, and use the first that applies:
-
-1. A provider I named or limited you to. `SKILL.md` step 3 limits you to Anthropic models for now.
-2. Otherwise, a provider other than the engineer's, so that the reviewer doesn't share the engineer's blind spots. It needs an Opus-tier `t3` id in `models.yaml` that `orchestrator_capabilities` lists as available, and a price that fits any budget I set. A model with no price listed fits.
-3. The engineer's own provider.
+Use the Opus tier at high effort for every [independent review](independent-review.md). Make a fresh [provider draw](provider-selection.md) for each review and recheck, regardless of who wrote the change.

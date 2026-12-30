@@ -30,7 +30,7 @@ Before writing or changing a build plan, read `references/incremental-delivery.m
 
 ## Starting the lead
 
-Launch the margaret-hamilton skill in a new thread with `t3_thread_launch`. Use the Opus-tier model of the owner's configured provider (the one you run on unless they say otherwise), taking its id from `margaret-hamilton/models.yaml` and checking it is available in `orchestrator_capabilities`. Pass the provider, instance and model explicitly, even if you already run on that model, so the thread does not inherit yours. If the owner names a model, provider, tier or effort, use theirs instead.
+Use the Opus tier at high effort unless the owner specifies otherwise. Follow [provider selection](../margaret-hamilton/references/provider-selection.md) for each new lead. Launch the margaret-hamilton skill with `t3_thread_launch`, setting `modelSelection` explicitly.
 
 Tell the lead to read the diagram and plan and to ask any questions. Say nothing about engineers' models. If the model or provider is unavailable, do not substitute another: tell the owner what is missing and what you recommend. Once launched, check the thread's run record shows the model you asked for, report any mismatch, and give the owner the thread's link.
 

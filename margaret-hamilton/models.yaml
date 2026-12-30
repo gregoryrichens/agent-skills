@@ -1,12 +1,8 @@
 # This file is the only list of models per tier. Margaret Hamilton reads it
 # directly; nothing renders it. The rules for choosing a tier and an effort
 # level are in references/model-selection.md.
-#
-# `providers[].t3` holds the ids that T3's `delegate_task` takes, and is
-# present only for providers T3 can dispatch to.
-
-# When the t3 ids were last checked against `orchestrator_capabilities`.
-verified: 2026-12-15
+# Confirm candidate IDs against the live T3 catalog before each draw.
+# Antigravity's local catalog (agy models) encodes effort in the model ID.
 
 tiers:
   - key: opus
@@ -51,6 +47,23 @@ providers:
       opus: Gemini 4 Carbon for the hardest tasks; Gemini 4 Neon ($3 / $15) for frequent complex work
       sonnet: Gemini 4 Hydrogen
       haiku: Gemini 3.8 Flash or Gemma 3 (open-weight)
+    t3:
+      providerInstanceId: antigravity
+      models:
+        opus:
+          - gemini-4-carbon-high
+          - gemini-4-carbon-medium
+          - gemini-4-carbon-low
+          - gemini-4-neon-high
+          - gemini-4-neon-xhigh
+          - gemini-4-neon-medium
+          - gemini-4-neon-low
+        sonnet:
+          - gemini-4-hydrogen-medium
+          - gemini-4-hydrogen-high
+          - gemini-4-hydrogen-xhigh
+          - gemini-4-hydrogen-low
+        haiku: []
 
   - name: Meta
     cells:
