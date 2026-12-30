@@ -44,9 +44,9 @@ providers:
 
   - name: Google
     cells:
-      opus: Gemini 4 Carbon for the hardest tasks; Gemini 4 Neon ($3 / $15) for frequent complex work
-      sonnet: Gemini 4 Hydrogen
-      haiku: Gemini 3.8 Flash or Gemma 3 (open-weight)
+      opus: Gemini 4 Carbon ($4 / $20) for deep reasoning, including requests routed from Argon
+      sonnet: Gemini 4 Neon ($3 / $15) for everyday engineering
+      haiku: Gemini Helium ($1.50 / $7.50) for fast tasks or Gemini 3.5 Flash-Lite ($0.30 / $2.50) for bulk extraction and classification
     t3:
       providerInstanceId: antigravity
       models:
@@ -54,16 +54,16 @@ providers:
           - gemini-4-carbon-high
           - gemini-4-carbon-medium
           - gemini-4-carbon-low
+        sonnet:
+          - gemini-4-neon-medium
           - gemini-4-neon-high
           - gemini-4-neon-xhigh
-          - gemini-4-neon-medium
           - gemini-4-neon-low
-        sonnet:
-          - gemini-4-hydrogen-medium
-          - gemini-4-hydrogen-high
-          - gemini-4-hydrogen-xhigh
-          - gemini-4-hydrogen-low
-        haiku: []
+        haiku:
+          - gemini-helium-low
+          - gemini-helium-medium
+          - gemini-helium-high
+          - gemini-helium-xhigh
 
   - name: Meta
     cells:
