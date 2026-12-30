@@ -44,4 +44,4 @@ A revision repeats steps 3 to 8 of `SKILL.md` for the PR, so it gets a fresh ind
 - The done checks add any the comments call for.
 - Set its status to `in revision`.
 - Skip step 4 unless the revision changes what the PR is for, such as files outside its original scope. Then ask me first.
-- A small revision (a typo, one sentence or paragraph) can go as a message to the PR's existing engineer, starting with the original handoff's frontmatter so `check-scope` can read the scope. Larger revisions get a new handoff.
+- A small revision (a typo, one sentence or paragraph) can go as a message to the PR's existing engineer, starting with the original handoff's frontmatter so `check-scope` can read the scope. That message isn't a standalone handoff, so `validate-handoff` isn't run on it. Larger revisions get a new handoff, which is validated as usual.

@@ -13,7 +13,7 @@ Every time an engineer reports a PR, and every time one pushes a revision, a fre
    - `isolation: "worktree"` only when the reviewer has to run the code.
    - `task`: the task from step 3.
 
-   Every review is a new `delegate_task`, and each lands in its own thread that I can open. Never send a review or a re-check to an earlier reviewer's thread with `t3_thread_send`. Keep the thread link `delegate_task` returns.
+   Every review is a new `delegate_task`, and each lands in its own thread that I can open. Never send a review or a re-check to an earlier reviewer's thread with `t3_thread_send`. Only a challenge, or a request to complete an incomplete re-review (see "Review the revision"), goes there. Keep the thread link `delegate_task` returns.
 6. Set the PR's status to `in review`. It stays `in review` until the PR merges or a revision starts, which covers the review, the wait for the checks and my own reading. The head SHA you last told me about shows whether I have been told. Keep the PR's watch active until it merges: the review doesn't replace it.
 
 ## The review request
@@ -70,9 +70,11 @@ A withdrawn or overruled blocker needs no code change, but it doesn't make the P
 
 When the engineer pushes a fix, start a new review as above. Put every earlier finding in Prior findings. The fresh reviewer checks that each blocker is fixed and that the fix broke nothing else.
 
+A re-review is incomplete when its report doesn't say what became of each prior finding. Treat it as no verdict yet, and tell me nothing. In the reviewer's own thread, ask for what is missing, with its evidence for each finding, and for the SHA it checked. That is a clarification, not a new review. If the answer names the head the reviewer first read and that is still the live head, the completed report is the review's verdict. Otherwise follow "The head moved" below.
+
 A revision that changes the PR's scope or design, such as files outside the original handoff's scope or a different approach, needs a full review: say so in Intended outcome, so the reviewer reads the whole diff as it would a new PR.
 
-It also needs my ruling on the new scope. Ask me following `references/writing-to-owner.md`: what changed beyond the handoff, the engineer's reason, and your recommendation. The ruling and the review run side by side and finish in either order.
+It also needs my ruling on the new scope. Read the diff of the added files first, and say whether the plan or handoff foresaw them or not. Then ask me following `references/writing-to-owner.md`: what changed beyond the handoff, the engineer's reason, and your recommendation. The ruling and the review run side by side and finish in either order.
 
 ## When to notify me
 
@@ -80,17 +82,17 @@ This is the only place that decides whether to tell me a PR is ready. Run it eac
 
 Send "Pull Request Ready!" (after a revision, "Pull Request Updated!") only when all of these are true:
 
-- **Approved.** The latest review's verdict is approve or approve with nits.
+- **Approved.** The latest review's verdict is approve or approve with nits, and a re-review says what became of every prior finding.
 - **Current.** The live head is the SHA that review read.
 - **Checks passing.** The PR's checks pass on GitHub.
 - **Nothing open.** No blocker you accepted, no dispute, and no scope decision is waiting for me.
 - **Not told yet.** You haven't already told me about this head.
 
-The message has the PR link, the reviewed SHA, the reviewer's thread link and the advisory notes in the reviewer's words. Note the SHA you told me about, and keep watching the PR.
+The message has the PR link, the reviewed SHA, the reviewer's thread link and a summary of the advisory notes, in your own words and marked as the reviewer's. Claim only what the report establishes: never say the reviewer confirmed, checked or found something its report doesn't say. Note the SHA you told me about, and keep watching the PR.
 
 When one of them is false, send no ready or updated message. Do this instead:
 
-- **No verdict yet, or changes requested.** Wait for the review, or follow "Assess blockers". If the checks pass meanwhile, record that.
+- **No verdict yet, a re-review that is incomplete, or changes requested.** Wait for the review, ask for what is missing as in "Review the revision", or follow "Assess blockers". If the checks pass meanwhile, record that.
 - **The head moved.** The approval is stale: the PR changed after the reviewer read it. Discard the approval, cancel any review still running with `task_cancel`, and start a new review of the new head. Its verdict runs this check again.
 - **The checks are still running.** An approval belongs to the SHA the reviewer read, so keep it with that SHA. Leave the status `in review` and keep the watch. When the checks pass, you are woken: run this check again.
 - **The checks failed.** Follow "Checks fail" in `references/pr-events.md`.
