@@ -3,18 +3,14 @@
 # requires-python = ">=3.13"
 # dependencies = ["ruamel.yaml==0.19.1", "jsonschema==4.23.0"]
 # ///
-"""Check the task of a delegate_task call: an engineer handoff or a review request.
+"""Check handoffs against margaret-hamilton/handoff.schema.json.
 
-An engineer handoff is YAML frontmatter between two `---` lines, then a Markdown
-body, checked against margaret-hamilton/handoff.schema.json. Any text before the
-opening `---` line is ignored. Reading the frontmatter and the path rules live in
-lib/handoff.py, which scotty's scripts share.
+A handoff is YAML frontmatter between two `---` lines, then a Markdown body.
+Any text before the opening `---` line is ignored. Reading the frontmatter and
+the path rules live in lib/handoff.py, which scotty's scripts share.
 
-A task that starts with `Use the code-reviewer skill.`, or that is sent with
-`--role review`, is a review request instead. check_review checks it against the
-call's role and target (an Opus-tier model in models.yaml) and its sections.
-dispatch-guard passes the call's `role` and `target`. Engineer handoffs are
-never checked against them.
+`kind: review` marks a request for the code-reviewer instead. It is checked
+against the dispatch's `--role` and `--target`, not the schema.
 
 Exit codes: 0 ok, 1 check failed, 2 usage error.
 """
@@ -23,9 +19,7 @@ import argparse
 import json
 import re
 import sys
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 from jsonschema import Draft202012Validator
 
@@ -35,18 +29,8 @@ from handoff import has_wildcard, load_yaml, matches, path_problem, segments, sp
 SCHEMA_PATH = Path(__file__).resolve().parent.parent / "handoff.schema.json"
 MODELS_PATH = Path(__file__).resolve().parent.parent / "models.yaml"
 HEADINGS = ["## Goal", "## Context", "## Constraints"]
-REVIEW_PREAMBLE = "Use the code-reviewer skill."
-ENGINEER_PREAMBLE = "Use the scotty skill."
-REVIEW_HEADINGS = [
-    "## Pull request",
-    "## Intended outcome",
-    "## Requirements",
-    "## Prior findings",
-    "## Standards",
-]
 PR_URL = re.compile(r"https://github\.com/[^/\s]+/[^/\s]+/pull/[1-9][0-9]*")
 SHA = re.compile(r"[0-9a-f]{40}")
-HEADING = re.compile(r"#{1,2}(\s|$)")
 TYPE_NAMES = {"object": "a mapping", "array": "a list", "string": "a string", "boolean": "true or false"}
 
 
@@ -100,24 +84,17 @@ def check_schema(data):
     return list(dict.fromkeys(errors))
 
 
-def lines_outside_code(text):
-    """Yield (line index, line) for each line that is neither inside a fenced code block nor a fence marker."""
+def headings_in(body):
+    """Yield (line index, heading) for level 1 and 2 headings outside fenced code."""
     fence = None
-    for index, line in enumerate(text.split("\n")):
+    for index, line in enumerate(body.split("\n")):
         marker = re.match(r" {0,3}(`{3,}|~{3,})(.*)", line)
         if fence:
             if marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence) and not marker[2].strip():
                 fence = None
         elif marker and not (marker[1][0] == "`" and "`" in marker[2]):
             fence = marker[1]
-        else:
-            yield index, line
-
-
-def headings_in(body):
-    """Yield (line index, heading) for level 1 and 2 headings outside fenced code."""
-    for index, line in lines_outside_code(body):
-        if HEADING.match(line):
+        elif re.match(r"#{1,2}(\s|$)", line):
             yield index, " ".join(line.split())
 
 
@@ -250,168 +227,64 @@ class Modules:
         return errors
 
 
-@dataclass(frozen=True)
-class Dispatch:
-    """The delegate_task call a task is sent with. Only a review request is checked against it."""
-
-    role: str | None
-    target: Any  # parsed from the call's JSON; a mapping when well formed
-    models_path: str
-
-
-def first_line(text):
-    return next((line.strip() for line in text.split("\n") if line.strip()), "")
-
-
-def is_review_task(text):
-    return first_line(text) == REVIEW_PREAMBLE
-
-
-def section_texts(text):
-    """(heading, text up to the next level 1 or 2 heading) for each heading outside fenced code."""
-    lines = text.split("\n")
-    found = list(headings_in(text))
-    boundaries = [index for index, _ in found] + [len(lines)]
-    return [
-        (heading, "\n".join(lines[start + 1 : end]))
-        for (start, heading), end in zip(found, boundaries[1:], strict=True)
-    ]
-
-
-def opus_models(path):
-    """Return ({(providerInstanceId, model)}, None) for the Opus tier of models.yaml, or (None, problem)."""
+def opus_targets(path):
+    """The (providerInstanceId, model) pairs of models.yaml's Opus tier, or a problem."""
     try:
         data, problem = load_yaml(Path(path).read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError) as e:
         return None, f"cannot read: {e}"
-    if problem:
-        return None, f"invalid YAML: {problem}"
-    providers = data.get("providers") if isinstance(data, dict) else None
-    if not isinstance(providers, list):
-        return None, "must have a list of providers"
+    if problem or not isinstance(data, dict) or not isinstance(data.get("providers"), list):
+        return None, problem or "must have a list of providers"
     pairs = set()
-    for provider in providers:
+    for provider in data["providers"]:
         t3 = provider.get("t3") if isinstance(provider, dict) else None
-        if isinstance(t3, dict) and isinstance(t3.get("models"), dict):
-            pairs |= {(t3.get("providerInstanceId"), model) for model in t3["models"].get("opus", [])}
+        if isinstance(t3, dict):
+            pairs |= {(t3.get("providerInstanceId"), m) for m in (t3.get("models") or {}).get("opus", [])}
     return pairs, None
 
 
-def check_review_role(role):
-    if role == "review":
-        return []
-    return [f"role must be review for a review dispatch; got {show(role)}"]
-
-
-def check_review_target(target, models_path):
-    allowed, problem = opus_models(models_path)
+def check_review(data, body, role, target, models_path):
+    errors = [f"unknown field '{key}'" for key in data if key not in ("kind", "pr", "head")]
+    if not (isinstance(data.get("pr"), str) and PR_URL.fullmatch(data["pr"])):
+        errors.append(f"pr: must be a pull request URL; got {show(data.get('pr'))}")
+    if not (isinstance(data.get("head"), str) and SHA.fullmatch(data["head"])):
+        errors.append(f"head: must be a full lowercase commit SHA; got {show(data.get('head'))}")
+    if not body.strip():
+        errors.append("a review needs a body that states the intended outcome and requirements")
+    if role != "review":
+        errors.append(f"kind review must be dispatched with role review; got {show(role)}")
+    opus, problem = opus_targets(models_path)
     if problem:
-        return [f"{models_path}: {problem}"]
-    choices = ", ".join(f"{provider}/{model}" for provider, model in sorted(allowed))
-    if not isinstance(target, dict) or not target:
-        return [f"review dispatch has no target: set target.providerInstanceId and target.model to one of {choices}"]
-    pair = (target.get("providerInstanceId"), target.get("model"))
-    if pair in allowed:
-        return []
-    given = show("/".join(map(str, pair)))
-    return [f"review target {given} is not in the Opus tier of models.yaml; use one of {choices}"]
-
-
-def check_not_engineer_handoff(text):
-    """Reject an engineer handoff sent as a review request.
-
-    A handoff has the `Use the scotty skill.` line, and frontmatter with `kind` or `done_checks` before its
-    first heading. Text in a code block and `---` rules after the first heading are examples or layout,
-    so they don't count.
-    """
-    outside = [line for _, line in lines_outside_code(text)]
-    first_heading = next((i for i, line in enumerate(outside) if HEADING.match(line)), len(outside))
-    frontmatter, _, first, structural = split_document("\n".join(outside[:first_heading]))
-    data = None if structural else load_yaml(frontmatter, first)[0]
-    has_preamble = ENGINEER_PREAMBLE in (line.strip() for line in outside)
-    if has_preamble or (isinstance(data, dict) and {"kind", "done_checks"} & set(data)):
-        return ["the task is an engineer handoff, not a review request: send handoffs to scotty, not code-reviewer"]
-    return []
-
-
-def labeled(content, label):
-    """The value of the first `Label: value` line, with or without a list marker, or None."""
-    match = re.search(rf"^[-*]?\s*{label}:\s*(\S+)\s*$", content, re.MULTILINE)
-    return match[1] if match else None
-
-
-def check_review_pull_request(content):
-    errors = []
-    link, base, head = (labeled(content, label) for label in ("Link", "Base", "Head"))
-    if not (link and PR_URL.fullmatch(link)):
-        errors.append("'## Pull request' needs a 'Link:' line with the pull request URL")
-    for label, sha in (("Base", base), ("Head", head)):
-        if not (sha and SHA.fullmatch(sha)):
-            errors.append(f"'## Pull request' needs a '{label}:' line with a full 40-character lowercase commit SHA")
-    if base and base == head:
-        errors.append("'## Pull request' Base and Head are the same commit")
+        errors.append(f"{models_path}: {problem}")
+    elif not isinstance(target, dict) or (target.get("providerInstanceId"), target.get("model")) not in opus:
+        errors.append(f"kind review needs an Opus target listed in models.yaml; got {show(target)}")
     return errors
 
 
-def check_review_sections(text):
-    errors = []
-    sections = section_texts(text)
-    for heading in REVIEW_HEADINGS:
-        content = [body for name, body in sections if name == heading]
-        if len(content) != 1:
-            errors.append(f"{'duplicate' if content else 'missing'} heading '{heading}'")
-        elif not content[0].strip():
-            errors.append(f"'{heading}' is empty")
-        elif heading == "## Pull request":
-            errors += check_review_pull_request(content[0])
-    return errors
-
-
-def check_review(text, dispatch):
-    errors = []
-    if not is_review_task(text):
-        errors.append(f"the task must start with '{REVIEW_PREAMBLE}'")
-    errors += check_not_engineer_handoff(text)
-    errors += check_review_role(dispatch.role)
-    errors += check_review_target(dispatch.target, dispatch.models_path)
-    return errors + check_review_sections(text)
-
-
-def check_engineer_handoff(text, modules):
-    frontmatter, body, first, structural = split_document(text)
+def check_handoff(raw, modules, role=None, target=None, models_path=MODELS_PATH):
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return ["not valid UTF-8"]
+    frontmatter, body, first_line, structural = split_document(text.replace("\r\n", "\n"))
     errors = [structural] if structural else []
     if frontmatter is not None:
-        data, problem = load_yaml(frontmatter, first)
+        data, problem = load_yaml(frontmatter, first_line)
         if problem:
             errors.append(f"invalid YAML in frontmatter: {problem}")
+        elif isinstance(data, dict) and data.get("kind") == "review":
+            return check_review(data, body, role, target, models_path)
         else:
+            if role == "review":
+                errors.append("role review is only for a handoff with kind review")
             errors += check_schema(data)
             if isinstance(data, dict):
                 errors += check_paths(data) + check_kind(data) + modules.check(data)
     return errors + check_body(body)
 
 
-def check_task(raw, modules, dispatch):
-    """The errors in a task: a review request if it is one, an engineer handoff otherwise."""
-    try:
-        text = raw.decode("utf-8")
-    except UnicodeDecodeError:
-        return ["not valid UTF-8"]
-    text = text.replace("\r\n", "\n")
-    if is_review_task(text) or dispatch.role == "review":
-        return check_review(text, dispatch)
-    return check_engineer_handoff(text, modules)
-
-
-def json_argument(text):
-    try:
-        return json.loads(text)
-    except ValueError as e:
-        raise argparse.ArgumentTypeError(f"not valid JSON: {e}") from e
-
-
 def main():
-    parser = argparse.ArgumentParser(description="Check the task of a delegate_task call: an engineer handoff or a review request.")
+    parser = argparse.ArgumentParser(description="Check handoffs against the handoff schema.")
     parser.add_argument("paths", nargs="+", metavar="PATH", help="handoff file to check, or - for stdin")
     parser.add_argument(
         "--modules",
@@ -419,31 +292,14 @@ def main():
         metavar="PATH",
         help="modules.yaml for the cross-module check, skipped if the file does not exist (default: %(default)s)",
     )
-    parser.add_argument(
-        "--role",
-        default=None,
-        metavar="ROLE",
-        help="the delegate_task role of the dispatch; 'review' checks the task as a review request",
-    )
-    parser.add_argument(
-        "--target",
-        type=json_argument,
-        default=None,
-        metavar="JSON",
-        help="the delegate_task target of the dispatch, as JSON; a review's target is checked against models.yaml",
-    )
-    parser.add_argument(
-        "--models",
-        default=str(MODELS_PATH),
-        metavar="PATH",
-        help="models.yaml that lists the Opus tier for review targets (default: %(default)s)",
-    )
+    parser.add_argument("--role", metavar="ROLE", help="the delegate_task role of the dispatch")
+    parser.add_argument("--target", type=json.loads, metavar="JSON", help="the delegate_task target, as JSON")
+    parser.add_argument("--models", default=MODELS_PATH, metavar="PATH", help="models.yaml (default: %(default)s)")
     args = parser.parse_args()
     if args.paths.count("-") > 1:
         parser.error("- (stdin) can only be given once")
 
     modules = Modules(args.modules)
-    dispatch = Dispatch(args.role or None, args.target, args.models)
     status = 0
     for path in args.paths:
         try:
@@ -452,7 +308,7 @@ def main():
             print(f"{path}: cannot read: {e.strerror or e}", file=sys.stderr)
             status = 2
             continue
-        errors = check_task(raw, modules, dispatch)
+        errors = check_handoff(raw, modules, args.role, args.target, args.models)
         for error in errors:
             print(f"{path}: {error}", file=sys.stderr)
         if errors:

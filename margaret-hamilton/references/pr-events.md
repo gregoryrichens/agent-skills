@@ -4,7 +4,17 @@ What to do when something happens to a PR you dispatched. You never merge or clo
 
 ## Watch every PR
 
-When an engineer reports a PR, start watching it so these events wake you. In T3, call `watch_pull_request` with `until: "merged"`. If the watch can't start, tell me, and act on the events when I report them instead. Keep it active through independent review, passing checks and my notification: reviews from me arrive later.
+When an engineer reports a PR, start watching it so these events wake you. In T3, call `watch_pull_request` with `until: "merged"`. If the watch can't start, tell me, and act on the events when I report them instead.
+
+## An engineer reports
+
+Before you message me, get an independent review of the PR's current head.
+
+1. Dispatch it with `delegate_task`, `role: "review"` and the reviewer target from `model-selection.md`. The task is `Use the code-reviewer skill.`, a blank line, then frontmatter with `kind: review`, `pr` and `head` (the head SHA, read from GitHub), then the intended outcome, the requirements and any earlier findings.
+2. Dispatch a new review every time, so I can open each reviewer's thread.
+3. If the reviewer requests changes, send its blockers to the engineer as a revision and review again when it reports. To dispute a finding, answer in the reviewer's thread. If you still disagree, ask me.
+4. If a revision touches files outside the original scope, ask me before you accept it.
+5. Message me only once a reviewer has approved the head GitHub shows now. If the head has moved, review it again.
 
 ## A PR merges
 
@@ -15,11 +25,7 @@ When an engineer reports a PR, start watching it so these events wake you. In T3
 
 ## A review requests changes
 
-This means a review posted on GitHub, such as mine. Findings from your own independent reviewers are handled in `references/independent-review.md`. Start a revision straight away, without waiting for me to tell you. Its goal is to address every unresolved comment in the review. For comments that don't come with a request for changes, tell me about them and act only if I say so.
-
-## Checks pass
-
-Passing checks never start or replace a review, and they don't notify me by themselves. Run the check in "When to notify me" in `references/independent-review.md`: it says whether the PR can be announced now or has to wait.
+Start a revision straight away, without waiting for me to tell you. Its goal is to address every unresolved comment in the review. For comments that don't come with a request for changes, tell me about them and act only if I say so.
 
 ## Checks fail
 
@@ -35,7 +41,7 @@ Find the open PRs built on it, and ask me what to do with each one.
 
 ## Revising a PR
 
-A revision repeats steps 3 to 8 of `SKILL.md` for the PR, so it gets a fresh independent review before you notify me, with these changes:
+A revision repeats steps 3 to 8 of `SKILL.md` for the PR, with these changes:
 
 - The goal is to address the unresolved comments, the conflict or the failing check. Link the PR in `pr`.
 - The context is the original handoff in full, inside a code fence longer than any it contains, so its headings aren't read as the new handoff's.
@@ -44,4 +50,4 @@ A revision repeats steps 3 to 8 of `SKILL.md` for the PR, so it gets a fresh ind
 - The done checks add any the comments call for.
 - Set its status to `in revision`.
 - Skip step 4 unless the revision changes what the PR is for, such as files outside its original scope. Then ask me first.
-- A small revision (a typo, one sentence or paragraph) can go as a message to the PR's existing engineer, starting with the original handoff's frontmatter so `check-scope` can read the scope. That message isn't a standalone handoff, so `validate-handoff` isn't run on it. Larger revisions get a new handoff, which is validated as usual.
+- A small revision (a typo, one sentence or paragraph) can go as a message to the PR's existing engineer, starting with the original handoff's frontmatter so `check-scope` can read the scope. Larger revisions get a new handoff.
