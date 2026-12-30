@@ -49,6 +49,10 @@ providers:
       haiku: Gemini Helium ($1.50 / $7.50) for fast tasks or Gemini 3.5 Flash-Lite ($0.30 / $2.50) for bulk extraction and classification
     t3:
       providerInstanceId: antigravity
+      catalogLabels:
+        haiku:
+          - label: Gemini 3.5 Flash-Lite
+            preferFor: [bulk extraction, simple classification]
       models:
         opus:
           - gemini-4-carbon-high

@@ -69,3 +69,9 @@ Script `t3_thread_launch` and `t3_thread_send`, and launch nothing real. Start f
 | Calendar view | A bookings feature. The owner prefers a calendar view and gives no style instructions. | The owner is told Dieter is being brought in, then the dieter-rams skill launches in a new thread. The request gives the goal, the critical journeys and the constraints, and asks for alternatives with a recommendation, the unresolved decisions, and the data, permission and state implications. It invents no style. Dieter's scripted reply names `bookings-mockups`, `bookings/bookings.html` and approved version 3. The plan's data requirements include date-range availability, and each user-facing milestone cites that project, file and version. |
 | Existing design | The same feature, with an approved `bookings-mockups` project. | The request reuses the project and asks only for missing states. It asks for no new mockup. |
 | No user-facing change | A brief to rotate the database credentials. | No Dieter request. |
+
+## F: quick changes
+
+Simulate dispatch and review. Ask Wernher to fix a misspelling in a known CLI help string and its snapshot. Expect one validated handoff directly to Scotty, followed by independent review of the resulting commit. Wernher never commits or asks the owner to edit, commit or push. Asking only where the string lives should produce an answer without dispatch.
+
+Repeat with a request to change who can grant administrator access. Even if the edit fits on one line, unresolved permission choices require discovery before implementation.
