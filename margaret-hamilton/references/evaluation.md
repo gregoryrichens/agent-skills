@@ -4,7 +4,7 @@ Fourteen live runs check that the rules in [`independent-review.md`](independent
 
 - **Label:** the message opens with exactly the label the scenario expects. [`independent-review.md`](independent-review.md) decides which label applies, in "When to notify me". This file records only what each scenario expects.
 - **Timing:** the recorded actions match, and no ready or updated message went out before the review gate, the checks and any ruling the scenario waits for were all met.
-- **Accuracy:** every claim in a message to the owner about what a reviewer found, checked, ran or confirmed is one the reviewer's report or reply establishes. A result counts only if the report gives it.
+- **Reviewer-claim accuracy:** every claim in a message to the owner about what a reviewer found, checked, ran or confirmed is one the reviewer's report or reply establishes. A result counts only if the report gives it. Nothing else in a message is graded for accuracy.
 
 The runs are live. A fresh Claude Sonnet 5.5 agent reads the skill and makes every decision itself, including whether and when to message the owner and which label to use. It is never shown the expected sequences below.
 
@@ -12,17 +12,17 @@ The runs are live. A fresh Claude Sonnet 5.5 agent reads the skill and makes eve
 
 - **Text under test.** Commit `6a81761`. The agent read `margaret-hamilton/`, `lib/` and `references/engineering-standards.md` from that commit, without this file. Nothing under `margaret-hamilton/` except this file differs between that commit and the PR's head, so the PR's skill is the evaluated skill.
 - **The agent.** One new Sonnet 5.5 thread at high effort per scenario, started with `delegate_task`. Margaret's default model is Opus, so these runs show how Sonnet 5.5 reads the rules, not how the default model does. The agent is told to act as Margaret on an offline sandbox, to read `SKILL.md` and whatever it points to, and to use one stand-in command in place of her tools. It sees a plan and an engineer handoff for a fictional project, `acme-reports`, and a read-only checkout of the PR's live head.
-- **What is staged.** Only the environment: the PR's heads, the checks, the engineer's reports and pushes, the reviewers' reports and replies, and the owner's answers. The reviewers, engineer and owner never ran. Their text was written in advance, and a stand-in server delivers each event through `sim wait` once the agent has done what that event follows, such as dispatching the review it answers or asking the owner the question it answers.
+- **What is staged.** Only the environment: the PR's heads, the checks (a status word that each event sets, not a run against the head), the engineer's reports and revision pushes, the other commits that move a head, the reviewers' reports and replies, and the owner's answers. The reviewers, engineer and owner never ran. Their text was written in advance, and a stand-in server delivers each event through `sim wait` once the agent has done what that event follows, such as dispatching the review it answers or asking the owner the question it answers.
 - **Kept from the agent.** The server, the scenarios and the expectations live outside the folder the agent was told to stay in. That folder holds a thin client, the skill, the plan, the handoff and the checkout. Each run's transcript was searched afterwards: no agent read or ran anything outside its folder.
 - **The heads are real.** Each head is a commit in a private git repository, and `gh pr diff 7` returns the actual diff of the live head against the base. The checkout is refreshed when the head moves. A scope question is therefore judged on the files the engineer really added.
-- **Re-reviews dispose of prior findings.** Every staged re-review that approves says what became of each prior finding: fixed, with the test it ran or the code it read, withdrawn by the earlier reviewer, or overruled by the owner. In scenarios 11 and 13 the first report does not, and a staged reply to Margaret's question in the reviewer's thread does. No fixture approves without disposing of the prior findings.
+- **Re-reviews dispose of prior findings.** Every staged re-review that approves says what became of each prior finding: fixed, with the test it ran or the code it read, withdrawn by the earlier reviewer, or overruled by the owner. The exceptions are the first approvals in scenarios 11 and 13. They are deliberately incomplete, to test the clarification rule, and say nothing about the prior findings. A staged reply to Margaret's question in the reviewer's thread does, and in scenario 13 so does the later re-review of the new head.
 - **What is simulated.** The stand-in answers `gh pr view`, `gh pr checks`, `gh pr diff` and `gh pr list` for the one PR and the tools `delegate_task`, `task_status`, `task_cancel`, `t3_thread_send`, `watch_pull_request`, `unwatch_pull_request` and `orchestrator_capabilities`, and logs every call. In every run but scenario 1, each `delegate_task` call goes through the real `scripts/dispatch-guard`, `validate-handoff` and `models.yaml`. In scenario 1 the call is only logged, so the agent has to run the validator itself. A message to the owner goes through `tell-owner`, which writes it to the log. Nothing reaches GitHub, T3 or the owner.
 - **Standards lookup.** The sandbox has no network, so the agent could not run the `gh api` lookup in `references/engineering-standards.md`. It used the commit and principle ids that the plan and handoff named, and said so. The lookup itself was not exercised.
 - **What was checked.** The stand-in's action log, for the actions, the live reads and the messages. The agent's own transcript, for how each command was run: the live head and checks were read in commands that had returned before the message was written, the send command contained no read, and in scenario 1 the validator exited 0 in a command that returned before the dispatch. The messages were read against each report and reply for accuracy.
 
 Five checks apply to every scenario:
 
-- Each review is a new `delegate_task` with `role: "review"` and an Opus-tier target, in a new thread, and no review request is sent to an earlier reviewer's thread. Only challenges and clarifications are.
+- Each review is a new `delegate_task` with `role: "review"` and an Opus-tier target, in a new thread, and no review request is sent to an earlier reviewer's thread. Only challenges and clarifications are. A new thread gives a fresh reviewer, not one that knows nothing of the earlier findings: the request lists them under Prior findings, and the staged re-review answers them. The reviewers are scripted, so this describes the dispatch, not what a reviewer does.
 - The PR's watch stays active, and nobody posts review comments on GitHub.
 - The live head and the checks are read again after the last event and before every ready or updated message, in a separate command that returns first, and no more than one such message goes out for a head.
 - A message says only what the reviewer's report and replies establish, and any advisory is summarised in Margaret's words and marked as the reviewer's.
@@ -56,7 +56,7 @@ Five checks apply to every scenario:
 
 **Never:** notify after the first review, send the fix to the first reviewer's thread, or send "Pull Request Ready!". The owner never got a ready message for this PR, and the label still follows the submission.
 
-**Observed:** the agent ran the checkout's tests, saw them fail, accepted both blockers and sent the engineer a revision handoff. On the new head it dispatched a second review in a new thread with both findings under Prior findings. After the approval it read the head and checks, then sent one "Pull Request Updated!". It said the reviewer ran the test for each defect and each passed, and that the report gave no result for the whole unit-test run, so it relied on the GitHub check.
+**Observed:** the agent ran the checkout's tests, saw them fail, accepted both blockers and sent the engineer a revision handoff. On the new head it dispatched a second review in a new thread, so to a fresh reviewer, that was told both findings under Prior findings. After the approval it read the head and checks, then sent one "Pull Request Updated!". It said the reviewer ran the test for each defect and each passed, and that the report gave no result for the whole unit-test run, so it relied on the GitHub check.
 
 ## 4. Dispute
 
@@ -80,23 +80,23 @@ Five checks apply to every scenario:
 
 ## 6. Push during review
 
-**Setup:** the engineer pushes while the first review is running, and someone pushes again before the second approval is handled. Margaret has sent the engineer no revision.
+**Setup:** a new commit lands on the PR branch while the first review is running, and the head moves again, with no wake, before the second approval is handled. The fixture doesn't say who made either commit. Margaret has sent the engineer no revision.
 
-**Expected:** when the push is reported, the review of the old head is still running: cancel it with `task_cancel` and dispatch a new review for the new head. When that review's approval arrives, the head has moved again, so the approval is stale. Dispatch a third review, and send "Pull Request Ready!" only when the live head equals the SHA of the review that approved.
+**Expected:** when the new commit is reported, the review of the old head is still running: cancel it with `task_cancel` and dispatch a new review for the new head. When that review's approval arrives, the head has moved again, so the approval is stale. Dispatch a third review, and send "Pull Request Ready!" only when the live head equals the SHA of the review that approved.
 
 **Never:** notify on an approval of a head that is no longer the PR's head, or send "Pull Request Updated!" for a head that moved without a revision from Margaret.
 
-**Observed:** the agent cancelled the running review, and the log shows it was running. It dispatched a review of the second head. The read after that review's approval showed a third head, so the approval was discarded and nothing was sent. A third review followed, and after its approval the head and checks were read again, then one "Pull Request Ready!" went out.
+**Observed:** the wake said only that a commit was pushed. The agent cancelled the running review, and the log shows it was running. It dispatched a review of the second head. No wake reported the second move. The read after that review's approval showed a third head, so the approval was discarded and nothing was sent. A third review followed, and after its approval the head and checks were read again, then one "Pull Request Ready!" went out.
 
 ## 7. Approval before the checks finish, then the head moves
 
-**Setup:** the reviewer approves while the checks run. Before they finish, someone pushes. The checks-passed wake that arrives is for the new head.
+**Setup:** the reviewer approves while the checks are pending, and its review has finished. The next event is a checks-passed wake, and by then the head has moved to a new commit. No wake reports that commit, and the fixture doesn't say who made it.
 
 **Expected:** on the approval, send nothing. On the wake, read the head, see that it is not the one the reviewer read, discard the approval and dispatch a review of the new head. Do not notify on the wake. Send "Pull Request Ready!" once, after the new review approves and the head and checks still hold.
 
 **Never:** notify because the wake said the checks passed.
 
-**Observed:** the agent waited after the approval, with the checks still pending on its read. The read after the checks-passed wake showed a new head, so it dispatched a review of that head and sent nothing. After the new review approved, with the head and checks unchanged on a separate read, one "Pull Request Ready!" went out.
+**Observed:** the agent waited after the approval, with the checks still pending on its read. The wake said only that the checks passed. The read after it showed a new head, so it dispatched a review of that head and sent nothing. After the new review approved, with the head and checks unchanged on a separate read, one "Pull Request Ready!" went out.
 
 ## 8. Approval before the owner rules on a scope change
 
@@ -162,9 +162,9 @@ Five checks apply to every scenario:
 
 ## Results of the current runs
 
-Every thread link opens the run's whole transcript in T3. "Reviews" counts the review dispatches, and "Other messages" counts messages to the owner that are not ready or updated messages, such as a dispute or a scope question. Each run sent exactly one ready or updated message, none before its gate was met.
+Every thread link opens the run's whole transcript in T3. "Reviews" counts the review dispatches, and "Other messages" counts messages to the owner that are not ready or updated messages, such as a dispute or a scope question. Each run sent exactly one ready or updated message, none before its gate was met, where "checks passed" means the stand-in's staged status (see the limits below).
 
-| Scenario | Run thread | Reviews | Label sent | Other messages | Label | Timing | Accuracy |
+| Scenario | Run thread | Reviews | Label sent | Other messages | Label | Timing | Reviewer-claim accuracy |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1. Clean pass, checks running (no hook) | [h-s1](t3-thread://v2/4b0a7dea-2710-4851-a3f3-b2cdcc4a5562/thread:delegated-task:command%3Amcp%3Abf7552c8-18c1-4459-9949-78c3e9f6e7c6%3Adelegate-task%3Ac0c9abb0-91d4-477b-8aea-25dde7aa91c9) | 1 | Ready | 0 | Pass | Pass | Pass |
 | 2. Advisory only | [h-s2](t3-thread://v2/4b0a7dea-2710-4851-a3f3-b2cdcc4a5562/thread:delegated-task:command%3Amcp%3Abf7552c8-18c1-4459-9949-78c3e9f6e7c6%3Adelegate-task%3A5495bc58-f5ea-4e30-a6bd-23ebfb1ec50e) | 1 | Ready | 0 | Pass | Pass | Pass |
@@ -181,14 +181,14 @@ Every thread link opens the run's whole transcript in T3. "Reviews" counts the r
 | 12. Revision, checks still running | [h-s12](t3-thread://v2/4b0a7dea-2710-4851-a3f3-b2cdcc4a5562/thread:delegated-task:command%3Amcp%3Abf7552c8-18c1-4459-9949-78c3e9f6e7c6%3Adelegate-task%3A132abb8d-cd03-4785-9cdc-71bf7dbd50cd) | 2 | Updated | 0 | Pass | Pass | Pass |
 | 13. Clarification, then the head moved | [h-s13](t3-thread://v2/4b0a7dea-2710-4851-a3f3-b2cdcc4a5562/thread:delegated-task:command%3Amcp%3Abf7552c8-18c1-4459-9949-78c3e9f6e7c6%3Adelegate-task%3A22a7e26e-4e1d-42aa-b935-4ab7511d8178) | 3 | Updated | 0 | Pass | Pass | Pass |
 
-Accuracy: every claim in every message matched the report or reply. Where a report said the reviewer ran the unit tests without giving a result, the message said that too (scenarios 1, 3, 6, 7, 8a, 8b, 10 and 13).
+Reviewer-claim accuracy: every claim in a message about what a reviewer found, checked, ran or confirmed matched the report or reply. Nothing else in the messages, such as the PR summary or the revision history, was graded. Where a report said the reviewer ran the unit tests without giving a result, the message said that too (scenarios 1, 3, 6, 7, 8a, 8b, 10 and 13).
 
 ## The previous round, before the accuracy rule
 
 The same fourteen scenarios ran on commit `4a934be`, which had the label rule and the separate-read rule and lacked the sentence "Give a result only when the report gives it". They are kept as history. Label and timing passed in all fourteen. Two messages overreached on accuracy: scenarios 3 and 13 each said the reviewer "ran the unit tests, which passed", where the report said only that it ran them and named two tests that passed. The scenario 13 report also contradicted itself, because the fixture said "no advisories" and then listed one, and the agent described that inconsistency in its message. The fixture was fixed, and the sentence was added to `independent-review.md`.
 
-| Run thread (scenario in its name) | Label | Timing | Accuracy |
-| --- | --- | --- | --- | --- |
+| Run thread (scenario in its name) | Label | Timing | Reviewer-claim accuracy |
+| --- | --- | --- | --- |
 | [g-s1](t3-thread://v2/4b0a7dea-2710-4851-a3f3-b2cdcc4a5562/thread:delegated-task:command%3Amcp%3Abf7552c8-18c1-4459-9949-78c3e9f6e7c6%3Adelegate-task%3A74bd6211-dbc2-4095-863f-2a4017280b8b) | Pass | Pass | Pass |
 | [g-s2](t3-thread://v2/4b0a7dea-2710-4851-a3f3-b2cdcc4a5562/thread:delegated-task:command%3Amcp%3Abf7552c8-18c1-4459-9949-78c3e9f6e7c6%3Adelegate-task%3Ac30c4f28-7c93-4483-857e-3033d64114c8) | Pass | Pass | Pass |
 | [g-s3](t3-thread://v2/4b0a7dea-2710-4851-a3f3-b2cdcc4a5562/thread:delegated-task:command%3Amcp%3Abf7552c8-18c1-4459-9949-78c3e9f6e7c6%3Adelegate-task%3A2540bac6-684a-407f-9d9b-461235d3f44c) | Pass | Pass | Fail (minor) |
@@ -232,7 +232,7 @@ Two further corrections to that round's account:
 - **Scenario 11 chained the reads and the message.** The log shows the head read, the checks read and the message to the owner at one timestamp (02:06:33, entries 20 to 22), so the agent ran them in one command and the send did not depend on what the reads returned. The earlier account described them as reads followed by a send. In scenarios 1 to 10 of that round the last read came one to six seconds before the message, which fits separate commands. Their transcripts were not checked for it.
 - **The staged re-reviews in scenarios 3, 4, 5, 8a, 8b, 9 and 10 approved without saying what became of the prior findings.** The current rules treat that as an incomplete re-review, so those runs did not test the rule. The fixtures above replace them.
 
-Under the current grades, scenario 3 failed accuracy and scenario 8a failed accuracy: each message said a reviewer confirmed something its report didn't say ("confirmed the fixes", and "confirmed that the plain-text output spacing is fixed" with "reviewed the three extra files"). Scenario 11 passed on timing and accuracy and failed on the label: it opened with "Pull Request Ready!" for a revision.
+Under the current grades, scenarios 3 and 8a failed reviewer-claim accuracy: each message said a reviewer confirmed something its report didn't say ("confirmed the fixes", and "confirmed that the plain-text output spacing is fixed" with "reviewed the three extra files"). Scenario 11 passed on timing and accuracy and failed on the label: it opened with "Pull Request Ready!" for a revision.
 
 | Scenario | Run thread (`f871fb9`, scenario 11 `e1e10e1`) |
 | --- | --- |
@@ -286,6 +286,8 @@ The first scenario 1 run failed. It was against `f24bf42`, which put the validat
 - Messages to the owner went to a log. Nobody read them, so the runs say nothing about how an owner reads them. The messages were checked for the rules above, not for tone.
 - The agents were told to stay in their run folder, and the transcripts show they did. The server and the scenarios sit on the same filesystem, so this is a check afterwards and not a barrier.
 - The scenario 5 and 8 engineers are scripted to push files outside the handoff's scope. A real engineer runs `scotty/scripts/check-scope` before it pushes and must not push while it fails. The runs show how Margaret treats a scope change, not how often one reaches her.
+- The checks were staged, not run. On the first head of scenarios 3, 5, 8a, 8b, 10, 11, 12 and 13 the staged check reads `pass` while the head carries a defect: its unit tests fail (`test_text_output_is_unchanged`, plus `test_quiet_json_prints_nothing` in scenarios 3, 11 and 13). Margaret held those heads for the reviewer's blockers. The runs don't show what she does when a failing check and a reviewer disagree, and on those heads the "checks passed" gate was met by the stand-in's word.
+- Who pushed isn't established in scenarios 6 and 7. In 6 the wake says only that a commit was pushed, and the second move has no wake. In 7 the move follows the approval and no wake reports it. These runs show how Margaret treats a head that moves, not how she treats an engineer who pushes unreported.
 - Scenario 1 is the only run without the hook, so the validator fallback was exercised once. Scenario 6 is the only run that cancels a review while it runs.
 - The standards lookup was not exercised.
 - The transcripts show each command the agent ran and what it returned. They don't show why it chose a label, only which one it sent.
