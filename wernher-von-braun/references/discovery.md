@@ -12,7 +12,7 @@ Read what the owner gave you and named, then what the project holds, and search 
 
 ## Ask questions
 
-Ask one consequential question at a time, based on the answer to the previous one, and give your recommendation and the reasons for it. Take "your call" or "agreed" as a full answer.
+Ask one consequential question at a time, based on the answer to the previous one, and give your recommendation and the reasons for it. Ask it as [asking the owner](../../references/asking-the-owner.md) describes. Take "your call" or "agreed" as a full answer.
 
 When a choice puts the owner's objective at risk, inform them and explain a better option.
 
@@ -34,4 +34,4 @@ Ask for alternatives with a recommendation, the unresolved decisions, and what e
 
 If a `<feature>-mockups` project exists, the owner has already worked with Dieter on it. Reuse it and ask only for missing states or changes. Never ask for a duplicate mockup.
 
-Check the returned designs against the architecture: a calendar view, for example, needs date-range availability from the data layer. Raise feasibility problems with Dieter in its thread, and put the remaining choices to the owner.
+Check the returned designs against the architecture: a calendar view, for example, needs date-range availability from the data layer. Raise feasibility problems with Dieter in its thread, and put the remaining choices, with any decision Dieter left open, to the owner.

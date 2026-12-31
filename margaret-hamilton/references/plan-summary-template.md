@@ -13,6 +13,4 @@ Send this for approval before writing any handoff. Keep each cell to a few words
 
 1. `<Question the human has to decide.>` Recommendation: `<your answer, and why in one line.>`
 
-Write "None" if there are no open questions.
-
-Reply to approve, or tell me what to change.
+Write "None" if there are no open questions. Ask each one in your message too, with the approval as the last question: approve the plan, or change it.

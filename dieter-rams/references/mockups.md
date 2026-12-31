@@ -33,8 +33,8 @@ Flag a conflict between guide and instructions, or between either and a shared s
 When there is neither a guide nor style instructions:
 
 1. Collect what the owner has already said: earlier messages, the request, any brand material they pointed to.
-2. Ask only about choices still open: tone, visual density, references they like or dislike. Ask them together, in one message, each with your recommendation.
-3. In the same message, write the proposed direction in words, concrete enough to build from, and ask the owner to confirm it:
+2. Ask only about choices still open: tone, visual density, references they like or dislike. Ask them together, in one message, each with your recommendation, as [asking the owner](../../references/asking-the-owner.md) describes.
+3. In the same message, write the proposed direction in words, concrete enough to build from, and ask the owner to confirm it or say what to change:
 
    ```markdown
    Proposed visual direction for <feature>:
@@ -44,7 +44,6 @@ When there is neither a guide nor style instructions:
    - Density and spacing: <row padding, spacing grid>.
    - Components: <the few controls the mockups will use>.
    - Reference: <any named reference, or none>.
-   Confirm this and I'll start the alternatives, or tell me what to change.
    ```
 
 4. **Stop.** Create nothing in OpenDesign until the owner confirms. If the owner is unavailable, say the mockups are pending and what you are waiting for.
@@ -108,7 +107,8 @@ Send, in one message:
 - the link to each alternative, as `http://127.0.0.1:7456/projects/<project>/files/<feature>/<file>.html` (never `localhost`);
 - the desktop and narrow screenshots;
 - the comparison and your recommendation;
-- what is unchecked.
+- what is unchecked;
+- every open decision, such as which alternative to refine or which version to approve.
 
 The owner's comments in OpenDesign are feedback. Read them with `od comment list <project> <conversationId>`. If you lost the id, `GET /api/projects/<project>/conversations` lists it. Answer each comment in your summary of changes. Make a change as a new revision of the file, and say so.
 

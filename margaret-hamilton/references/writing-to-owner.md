@@ -19,6 +19,7 @@ Read this before every message to the owner. Check the message against each rule
 ## Layout
 
 - When a message covers more than one of problem, impact, recommendation and steps, start each part with a bold label: **The problem:**, **Why it matters:**, **What I recommend:**, **What you do:**.
+- Decisions waiting on the owner follow [asking the owner](../../references/asking-the-owner.md), whatever else the message holds.
 - Number the steps the owner follows. Each step is one action, with the full command or text to use. Never point back to an earlier message or a PR description.
 
 ## Example

@@ -91,7 +91,7 @@ One entry per problem. Keep the same identifier for the same problem in a later 
 
 ## 5. Report
 
-One message to whoever asked: the owner for a design, the engineering lead, who triages, for an implementation. Order: the run record, findings by severity (blocks a task first), suggestions, then unverified. Say plainly when a section is empty. Screenshots stay in scratch space.
+One message to whoever asked: the owner for a design, the engineering lead, who triages, for an implementation. Order: the run record, findings by severity (blocks a task first), suggestions, then unverified. Say plainly when a section is empty. Screenshots stay in scratch space. Ask every decision the report leaves for the owner, such as a conflict between the guide and the design, as [asking the owner](../../references/asking-the-owner.md) describes.
 
 Example:
 

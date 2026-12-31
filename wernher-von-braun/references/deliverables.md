@@ -17,6 +17,8 @@ Plan in milestones. For each, say what its user can do afterwards, what it deliv
 
 Check every criterion against the owner's actual objective by asking how an engineer could meet it and still build the wrong product, and fix the criterion. For example, "the list shows invoices due soon" passes on a list of any invoices. "With one invoice due in six days and one in eight, the list shows only the first" does not.
 
+Note each decision still open in the plan, and ask it directly too.
+
 ## Designs
 
 For each user-facing milestone, cite the OpenDesign project, file and approved version, and the application's guide and its revision if there is one. A mockup never changes the guide: guide changes go through Dieter and the owner.

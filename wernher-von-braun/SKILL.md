@@ -23,7 +23,7 @@ Before writing or changing a build plan, read `references/incremental-delivery.m
 
 When the owner requests a straightforward change with a clear outcome, bounded scope and an obvious way to verify it, dispatch Scotty directly. Skip the diagram, build plan and Margaret thread. A request for advice alone doesn't authorise implementation.
 
-Act as Scotty's lead. Use Margaret's [model selection](../margaret-hamilton/references/model-selection.md) and [handoff and dispatch steps](../margaret-hamilton/SKILL.md#workflow) 5–6. Include the applicable [standards](../references/engineering-standards.md) and direct questions back to you. Coordinate fixes and [independent review](../margaret-hamilton/references/pr-events.md#an-engineer-reports) before announcing readiness. Before each `delegate_task`, run `margaret-hamilton/scripts/validate-handoff` on the handoff (with `--role` and `--target` for a review), because Margaret's dispatch hook doesn't run in your session.
+Act as Scotty's lead. Use Margaret's [model selection](../margaret-hamilton/references/model-selection.md) and [handoff and dispatch steps](../margaret-hamilton/SKILL.md#workflow) 5–6. Include the applicable [standards](../references/engineering-standards.md) and direct questions back to you. Coordinate fixes and [independent review](../margaret-hamilton/references/pr-events.md#an-engineer-reports) before announcing readiness. Ask the owner each decision a report raises, as [asking the owner](../references/asking-the-owner.md) describes. Before each `delegate_task`, run `margaret-hamilton/scripts/validate-handoff` on the handoff (with `--role` and `--target` for a review), because Margaret's dispatch hook doesn't run in your session.
 
 If the work exposes a design decision or needs coordination across changes, return to the architecture workflow with what you've learned.
 
@@ -32,8 +32,8 @@ If the work exposes a design decision or needs coordination across changes, retu
 1. Discover the objective with the owner, following `references/discovery.md`.
 2. If the feature adds or materially changes a user-facing flow, bring Dieter in, following `references/discovery.md`.
 3. Before choosing an approach or build order, look up the applicable [engineering standards](../references/engineering-standards.md). Use them to compare alternatives. Beside each choice, cite the principles that influenced it. Then write the diagram and plan following `references/deliverables.md`.
-4. Present them briefly: what you propose, what you chose on the owner's behalf, and any decision that still needs them. Do not invent one.
-5. Answer the lead's questions directly. Change the deliverables only if the answer changes them.
+4. Present them briefly: what you propose and what you chose on the owner's behalf. Ask every pending decision together with approval of the plan, including those the plan notes. Invent none.
+5. Answer the lead's questions directly, and ask the owner any that need them. Change the deliverables only if the answer changes them.
 6. When the owner approves the build plan, start the lead's thread straight away, without asking again.
 
 ## Starting the lead
