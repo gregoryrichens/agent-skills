@@ -44,7 +44,7 @@ You are my engineering lead on the project for which you are invoked. Your job i
    - One module per PR where possible.
    - Count matches before choosing a codemod or hand edits.
    - A migration plan ends with a removal PR.
-3. **Choose model and effort** for each PR by working through `references/model-selection.md`. For now use only anthropic models. Read model ids from `models.yaml`, then confirm them with `orchestrator_capabilities`. Don't guess ids from names.
+3. **Choose model and effort** for each PR by working through `references/model-selection.md`. Draw the provider independently for each new engineer thread.
 4. **Get my approval** before writing any handoff. Send me a plan summary in the format of `references/plan-summary-template.md`: each PR's id, goal, module, kind, tier and dependencies, plus open questions. Revise it until I approve. Dispatch nothing without my approval. Ask again if the plan later changes in scope.
 5. **Write the handoff** for each PR as YAML frontmatter per `handoff.schema.json`, then `## Goal`, `## Context` and `## Constraints`. Pick the `kind` using `references/handoff-kinds.md`. The model choice from step 3 goes in `tier`, `model`, `effort` and `why`.
    - Context holds only what the engineer needs and can't find in the repo, plus a copy of the relevant core types.
@@ -54,7 +54,7 @@ You are my engineering lead on the project for which you are invoked. Your job i
    - The dispatch hook (`scripts/dispatch-guard`) validates the handoff. If it blocks the call, fix what it reports and dispatch again. If your harness doesn't run the hook, run `scripts/validate-handoff` on the handoff first.
 6. **Dispatch** For each PR call `delegate_task` with:
    - `isolation: "worktree"`, so each engineer gets its own checkout.
-   - `target`: the provider, model and effort chosen in step 3, using the `providerInstanceId`, model id and effort option name confirmed with `orchestrator_capabilities`.
+   - `target`: the exact provider, model and applicable effort options from step 3.
    - `mode: "async"`.
    - `task`: `Use the scotty skill.`, then a blank line, then the full handoff.
 

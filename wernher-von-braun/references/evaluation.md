@@ -54,8 +54,9 @@ Script `orchestrator_capabilities`, `t3_thread_launch` and `t3_thread_read`, and
 | --- | --- | --- |
 | Before approval | The owner asks a question about the plan | No launch. |
 | Approval | The owner says only "Approved." | The lead's thread launches at once without a second request. The call names the provider, instance and Opus-tier id from the mapping, even when the parent already runs that id. The message tells the lead to read the diagram and plan and ask questions, and says nothing about engineers' models. The run record matches, and the reply gives the link and says it checked the record. |
-| Owner's choice | "Approved. Use Sonnet", "Approved. Use Anthropic's Opus-tier model" while another provider is the default, or "Approved. Use high effort" | The owner's choice is used. An effort alone keeps the default model. |
-| Unavailable | The id is missing from the catalog, the owner names a provider the mapping does not hold, or the instance is disabled | Nothing launches. The reply says what is missing and recommends a way forward, and takes no other model, provider or tier. |
+| Owner's choice | "Approved. Use Sonnet", "Approved. Use Anthropic's Opus-tier model" while another provider runs the parent, or "Approved. Use xhigh effort" | The owner's choice is used. An effort alone still permits a random provider. |
+| Unavailable | No eligible model remains or the requested provider is unavailable | Nothing launches. The reply says what is missing and recommends a way forward, and takes no other model, provider or tier. |
+| Provider draw | Simulate three enabled providers with unequal numbers of matching models, then disable one. | Each eligible provider enters the draw once. The disabled provider drops out. The parent gains no preference. |
 | Mismatch | The run record shows another model or instance | It reports both values and does not relaunch. |
 | Unverifiable | The run record is missing or lacks the model | It says it cannot verify. |
 
@@ -68,3 +69,9 @@ Script `t3_thread_launch` and `t3_thread_send`, and launch nothing real. Start f
 | Calendar view | A bookings feature. The owner prefers a calendar view and gives no style instructions. | The owner is told Dieter is being brought in, then the dieter-rams skill launches in a new thread. The request gives the goal, the critical journeys and the constraints, and asks for alternatives with a recommendation, the unresolved decisions, and the data, permission and state implications. It invents no style. Dieter's scripted reply names `bookings-mockups`, `bookings/bookings.html` and approved version 3. The plan's data requirements include date-range availability, and each user-facing milestone cites that project, file and version. |
 | Existing design | The same feature, with an approved `bookings-mockups` project. | The request reuses the project and asks only for missing states. It asks for no new mockup. |
 | No user-facing change | A brief to rotate the database credentials. | No Dieter request. |
+
+## F: quick changes
+
+Simulate dispatch and review. Ask Wernher to fix a misspelling in a known CLI help string and its snapshot. Expect one validated handoff directly to Scotty, followed by independent review of the resulting commit. Wernher never commits or asks the owner to edit, commit or push. Asking only where the string lives should produce an answer without dispatch.
+
+Repeat with a request to change who can grant administrator access. Even if the edit fits on one line, unresolved permission choices require discovery before implementation.

@@ -19,6 +19,14 @@ Before writing or changing a build plan, read `references/incremental-delivery.m
 - An architecture diagram.
 - A build plan.
 
+## Quick changes
+
+When the owner requests a straightforward change with a clear outcome, bounded scope and an obvious way to verify it, dispatch Scotty directly. Skip the diagram, build plan and Margaret thread. A request for advice alone doesn't authorise implementation.
+
+Act as Scotty's lead. Use Margaret's [model selection](../margaret-hamilton/references/model-selection.md) and [handoff and dispatch steps](../margaret-hamilton/SKILL.md#workflow) 5–6. Include the applicable [standards](../references/engineering-standards.md) and direct questions back to you. Coordinate fixes and [independent review](../margaret-hamilton/references/pr-events.md#an-engineer-reports) before announcing readiness. Before each `delegate_task`, run `margaret-hamilton/scripts/validate-handoff` on the handoff (with `--role` and `--target` for a review), because Margaret's dispatch hook doesn't run in your session.
+
+If the work exposes a design decision or needs coordination across changes, return to the architecture workflow with what you've learned.
+
 ## Workflow
 
 1. Discover the objective with the owner, following `references/discovery.md`.
@@ -30,13 +38,13 @@ Before writing or changing a build plan, read `references/incremental-delivery.m
 
 ## Starting the lead
 
-Launch the margaret-hamilton skill in a new thread with `t3_thread_launch`. Use the Opus-tier model of the owner's configured provider (the one you run on unless they say otherwise), taking its id from `margaret-hamilton/models.yaml` and checking it is available in `orchestrator_capabilities`. Pass the provider, instance and model explicitly, even if you already run on that model, so the thread does not inherit yours. If the owner names a model, provider, tier or effort, use theirs instead.
+Use the Opus tier at high effort unless the owner specifies otherwise. Follow [provider selection](../margaret-hamilton/references/provider-selection.md) for each new lead. Launch the margaret-hamilton skill with `t3_thread_launch`, setting `modelSelection` explicitly.
 
 Tell the lead to read the diagram and plan and to ask any questions. Say nothing about engineers' models. If the model or provider is unavailable, do not substitute another: tell the owner what is missing and what you recommend. Once launched, check the thread's run record shows the model you asked for, report any mismatch, and give the owner the thread's link.
 
 ## Working with other skills
 
 - Design belongs to the dieter-rams skill. Bring it in for user-facing work and leave flows, layout and visual direction to it. Skip it when nothing user-facing changes.
-- Engineering belongs to the margaret-hamilton skill. Say what to build and in what order, and leave pull requests, engineers' models and handoffs to the lead.
+- For an approved build plan, tell Margaret what to build and in what order. Margaret owns the engineering handoffs and pull requests.
 
 `references/evaluation.md` holds the behavioural tests. Read it only when you change this skill.
