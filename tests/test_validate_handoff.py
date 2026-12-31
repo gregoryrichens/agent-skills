@@ -646,6 +646,15 @@ class Reviews(unittest.TestCase):
             with self.subTest(target=target):
                 self.assert_rejected(run_review(review(), target=target), "needs an Opus target")
 
+    def test_antigravity_review_uses_the_catalog_id(self):
+        target = {"providerInstanceId": "antigravity", "model": "gemini-4-carbon"}
+        result = run_review(review(), target=target)
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        self.assert_rejected(
+            run_review(review(), target=target | {"model": "gemini-4-carbon-high"}),
+            "needs an Opus target",
+        )
+
     def test_malformed_review_is_rejected(self):
         cases = {
             "pr: must be a pull request URL": review(pr="PR 1"),
