@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from test_validate_handoff import INVALID_HANDOFFS, VALID_HANDOFFS
+from test_validate_handoff import INVALID_HANDOFFS, OPUS, VALID_HANDOFFS, review
 
 ROOT = Path(__file__).resolve().parent.parent
 GUARD = ROOT / "margaret-hamilton" / "scripts" / "dispatch-guard"
@@ -28,8 +28,13 @@ class DispatchGuardTest(unittest.TestCase):
             timeout=120,
         )
 
-    def dispatch(self, task, **env):
-        payload = {"tool_name": "mcp__t3-code__delegate_task", "tool_input": {"task": task}}
+    def dispatch(self, task, role=None, target=None, **env):
+        tool_input = (
+            {"task": task}
+            | ({"role": role} if role else {})
+            | ({"target": target} if target else {})
+        )
+        payload = {"tool_name": "mcp__t3-code__delegate_task", "tool_input": tool_input}
         return self.run_guard(json.dumps(payload), **env)
 
     def assert_blocked(self, result, reason):
@@ -46,6 +51,21 @@ class DispatchGuardTest(unittest.TestCase):
 
     def test_task_without_a_handoff_is_blocked(self):
         self.assert_blocked(self.dispatch("Fix the login bug."), "no frontmatter")
+
+    def test_review_to_an_opus_reviewer_is_allowed(self):
+        result = self.dispatch(review(), role="review", target=OPUS)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_review_with_the_wrong_role_or_model_is_blocked(self):
+        sonnet = OPUS | {"model": "claude-sonnet-5-5"}
+        self.assert_blocked(
+            self.dispatch(review(), role="implementation", target=OPUS), "role review"
+        )
+        self.assert_blocked(self.dispatch(review(), role="review", target=sonnet), "Opus target")
+
+    def test_engineer_handoff_cannot_be_sent_as_a_review(self):
+        result = self.dispatch(PREAMBLE + VALID_HANDOFFS["feature"], role="review", target=OPUS)
+        self.assert_blocked(result, "role review is only for a handoff with kind review")
 
     def test_missing_validator_is_blocked(self):
         result = self.dispatch(VALID_HANDOFFS["feature"], DISPATCH_GUARD_VALIDATOR="/nonexistent")

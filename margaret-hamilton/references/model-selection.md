@@ -74,3 +74,7 @@ The display names are not the IDs `delegate_task` accepts. The IDs for each tier
 ```
 
 If the provider doesn't offer the effort level you chose, use the nearest level it does offer and note that in the handoff's `Why`.
+
+## Reviewer
+
+A reviewer is Opus tier at `high` effort, whatever tier the engineer used. Use a provider other than the engineer's when step 3 of `SKILL.md` and the budget allow one.

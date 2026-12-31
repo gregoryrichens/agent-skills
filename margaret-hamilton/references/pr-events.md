@@ -6,6 +6,16 @@ What to do when something happens to a PR you dispatched. You never merge or clo
 
 When an engineer reports a PR, start watching it so these events wake you. In T3, call `watch_pull_request` with `until: "merged"`. If the watch can't start, tell me, and act on the events when I report them instead.
 
+## An engineer reports
+
+Before you message me, get an independent review of the PR's current head.
+
+1. Dispatch it with `delegate_task`, `role: "review"`, `isolation: "worktree"` and the reviewer target from `model-selection.md`. The task is `Use the code-reviewer skill.`, a blank line, then frontmatter with `kind: review`, `pr` (its URL) and `head` (the head SHA, read from GitHub), then the intended outcome, the requirements, the base SHA, the standards repository and commit the handoff cites, and any earlier findings.
+2. Dispatch a new review of the whole PR every time, so I can open each reviewer's thread.
+3. If the reviewer requests changes, send its blockers to the engineer as a revision and review again when it reports. To dispute a finding, answer in the reviewer's thread. If you still disagree, ask me with both arguments and your recommendation. A reviewer that withdraws its last blocker still has to approve the head, in its thread.
+4. If a revision touches files outside the original scope, ask me before you accept it, then review the whole PR again.
+5. Apart from a dispute you can't settle, message me only once a reviewer has approved the head GitHub shows now. If the head has moved, review it again.
+
 ## A PR merges
 
 1. For every open PR that was built on the merged PR's branch, check that its base is now `main` with `gh pr view <number> --json baseRefName`. GitHub changes the base when the merged branch is deleted. If it hasn't changed, change it with `gh pr edit <number> --base main`.

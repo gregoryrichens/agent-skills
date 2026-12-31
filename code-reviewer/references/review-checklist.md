@@ -1,5 +1,10 @@
 # Review Checklist
 
+## Scope
+
+- [ ] Does the change meet the requirements, rather than only claim to?
+- [ ] Is it the simplest change that does? Flag extra files, abstractions, prose and tests.
+
 ## Correctness
 
 - [ ] Does the change do what it claims to?

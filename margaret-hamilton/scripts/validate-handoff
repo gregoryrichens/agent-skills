@@ -9,6 +9,9 @@ A handoff is YAML frontmatter between two `---` lines, then a Markdown body.
 Any text before the opening `---` line is ignored. Reading the frontmatter and
 the path rules live in lib/handoff.py, which scotty's scripts share.
 
+`kind: review` marks a request for the code-reviewer instead. It is checked
+against the dispatch's `--role` and `--target`, not the schema.
+
 Exit codes: 0 ok, 1 check failed, 2 usage error.
 """
 
@@ -24,7 +27,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from handoff import has_wildcard, load_yaml, matches, path_problem, segments, split_document  # noqa: E402
 
 SCHEMA_PATH = Path(__file__).resolve().parent.parent / "handoff.schema.json"
+MODELS_PATH = Path(__file__).resolve().parent.parent / "models.yaml"
 HEADINGS = ["## Goal", "## Context", "## Constraints"]
+PR_URL = re.compile(r"https://github\.com/[^/\s]+/[^/\s]+/pull/[1-9][0-9]*")
+SHA = re.compile(r"[0-9a-f]{40}")
 TYPE_NAMES = {"object": "a mapping", "array": "a list", "string": "a string", "boolean": "true or false"}
 
 
@@ -221,7 +227,41 @@ class Modules:
         return errors
 
 
-def check_handoff(raw, modules):
+def opus_targets(path):
+    """The (providerInstanceId, model) pairs of models.yaml's Opus tier, or a problem."""
+    try:
+        data, problem = load_yaml(Path(path).read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError) as e:
+        return None, f"cannot read: {e}"
+    if problem or not isinstance(data, dict) or not isinstance(data.get("providers"), list):
+        return None, problem or "must have a list of providers"
+    pairs = set()
+    for provider in data["providers"]:
+        t3 = provider.get("t3") if isinstance(provider, dict) else None
+        if isinstance(t3, dict):
+            pairs |= {(t3.get("providerInstanceId"), m) for m in (t3.get("models") or {}).get("opus", [])}
+    return pairs, None
+
+
+def check_review(data, body, role, target, models_path):
+    errors = [f"unknown field '{key}'" for key in data if key not in ("kind", "pr", "head")]
+    if not (isinstance(data.get("pr"), str) and PR_URL.fullmatch(data["pr"])):
+        errors.append(f"pr: must be a pull request URL; got {show(data.get('pr'))}")
+    if not (isinstance(data.get("head"), str) and SHA.fullmatch(data["head"])):
+        errors.append(f"head: must be a full lowercase commit SHA; got {show(data.get('head'))}")
+    if not body.strip():
+        errors.append("a review needs a body that states the intended outcome and requirements")
+    if role != "review":
+        errors.append(f"kind review must be dispatched with role review; got {show(role)}")
+    opus, problem = opus_targets(models_path)
+    if problem:
+        errors.append(f"{models_path}: {problem}")
+    elif not isinstance(target, dict) or (target.get("providerInstanceId"), target.get("model")) not in opus:
+        errors.append(f"kind review needs an Opus target listed in models.yaml; got {show(target)}")
+    return errors
+
+
+def check_handoff(raw, modules, role=None, target=None, models_path=MODELS_PATH):
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError:
@@ -232,7 +272,11 @@ def check_handoff(raw, modules):
         data, problem = load_yaml(frontmatter, first_line)
         if problem:
             errors.append(f"invalid YAML in frontmatter: {problem}")
+        elif isinstance(data, dict) and data.get("kind") == "review":
+            return check_review(data, body, role, target, models_path)
         else:
+            if role == "review":
+                errors.append("role review is only for a handoff with kind review")
             errors += check_schema(data)
             if isinstance(data, dict):
                 errors += check_paths(data) + check_kind(data) + modules.check(data)
@@ -248,6 +292,9 @@ def main():
         metavar="PATH",
         help="modules.yaml for the cross-module check, skipped if the file does not exist (default: %(default)s)",
     )
+    parser.add_argument("--role", metavar="ROLE", help="the delegate_task role of the dispatch")
+    parser.add_argument("--target", type=json.loads, metavar="JSON", help="the delegate_task target, as JSON")
+    parser.add_argument("--models", default=MODELS_PATH, metavar="PATH", help="models.yaml (default: %(default)s)")
     args = parser.parse_args()
     if args.paths.count("-") > 1:
         parser.error("- (stdin) can only be given once")
@@ -261,7 +308,7 @@ def main():
             print(f"{path}: cannot read: {e.strerror or e}", file=sys.stderr)
             status = 2
             continue
-        errors = check_handoff(raw, modules)
+        errors = check_handoff(raw, modules, args.role, args.target, args.models)
         for error in errors:
             print(f"{path}: {error}", file=sys.stderr)
         if errors:

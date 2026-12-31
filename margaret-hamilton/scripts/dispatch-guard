@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PreToolUse hook for delegate_task: let the call through only if its handoff
-# passes validate-handoff.
+# passes validate-handoff, given the call's role and target.
 #
 # Reads the hook's JSON on stdin. Exits 0 to allow the call and 2 to block it,
 # with the reason on stderr. It fails closed: a hook that exits with any other
@@ -30,8 +30,11 @@ jq -es 'length == 1' > /dev/null 2>&1 <<< "$input" || block "the hook input on s
 jq -es '.[0].tool_input.task | type == "string" and test("\\S")' > /dev/null 2>&1 <<< "$input" ||
   block "tool_input.task is missing, empty or not a string. Pass the handoff as the task."
 
+role="$(jq -rs '.[0].tool_input.role // ""' <<< "$input")" || block "can't read tool_input.role."
+target="$(jq -cs '.[0].tool_input.target // null' <<< "$input")" || block "can't read tool_input.target."
+
 # Judge by the exit code only: uv writes to stderr on a cold cache.
 status=0
-errors="$(jq -rs '.[0].tool_input.task' <<< "$input" | "$validator" - 2>&1)" || status=$?
+errors="$(jq -rs '.[0].tool_input.task' <<< "$input" | "$validator" --role "$role" --target "$target" - 2>&1)" || status=$?
 [ "$status" -eq 0 ] || block "the handoff failed validate-handoff (exit $status). Fix it and dispatch again.
 $errors"

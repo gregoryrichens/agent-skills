@@ -1,3 +1,4 @@
+import json
 import subprocess
 import tempfile
 import unittest
@@ -603,6 +604,69 @@ class Modules(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertEqual(len(result.stderr.splitlines()), 1)
         self.assertTrue(result.stderr.startswith(f"-: {path}: invalid YAML: "), result.stderr)
+
+
+SHA = "a" * 40
+OPUS = {"providerInstanceId": "claudeAgent", "model": "claude-opus-5-5"}
+
+
+def review(
+    pr="https://github.com/o/r/pull/1", head=SHA, extra="", text="Intended outcome: fix the bug.\n"
+):
+    return f"---\nkind: review\npr: {pr}\nhead: {head}\n{extra}---\n{text}"
+
+
+def run_review(task, role="review", target=OPUS):
+    args = ["--target", json.dumps(target)] + (["--role", role] if role else [])
+    return run(*args, "-", stdin=task)
+
+
+class Reviews(unittest.TestCase):
+    def assert_rejected(self, result, message):
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn(message, result.stderr)
+
+    def test_review_to_an_opus_reviewer_is_valid(self):
+        result = run_review("Use the code-reviewer skill.\n\n" + review())
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+
+    def test_review_needs_the_review_role(self):
+        for role in (None, "implementation"):
+            with self.subTest(role=role):
+                self.assert_rejected(
+                    run_review(review(), role=role), "must be dispatched with role review"
+                )
+
+    def test_review_needs_an_opus_target(self):
+        for target in (
+            OPUS | {"model": "claude-sonnet-5-5"},
+            OPUS | {"providerInstanceId": "codex"},
+            {},
+        ):
+            with self.subTest(target=target):
+                self.assert_rejected(run_review(review(), target=target), "needs an Opus target")
+
+    def test_malformed_review_is_rejected(self):
+        cases = {
+            "pr: must be a pull request URL": review(pr="PR 1"),
+            "head: must be a full lowercase commit SHA": review(head="main"),
+            "unknown field 'files'": review(extra="files: {}\n"),
+            "needs a body": review(text="\n"),
+        }
+        for message, task in cases.items():
+            with self.subTest(message=message):
+                self.assert_rejected(run_review(task), message)
+
+    def test_engineer_handoff_cannot_use_the_review_role(self):
+        self.assert_rejected(
+            run_review(handoff()), "role review is only for a handoff with kind review"
+        )
+
+    def test_engineer_handoff_ignores_other_roles_and_targets(self):
+        result = run_review(
+            handoff(), role="implementation", target=OPUS | {"model": "claude-sonnet-5-5"}
+        )
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
 
 
 class Usage(unittest.TestCase):

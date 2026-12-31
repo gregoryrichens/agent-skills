@@ -12,7 +12,7 @@ A call is blocked by exiting with code 2, and the agent sees what the hook wrote
 
 ### Dispatch guard
 
-**Enforces:** every `delegate_task` call carries a handoff that passes `validate-handoff`. It also blocks the call if the guard or the validator is missing or not executable, `jq` is missing, the hook input isn't JSON, or `task` is missing or empty.
+**Enforces:** every `delegate_task` call carries a handoff that passes `validate-handoff`. A task with `kind: review` must be sent with `role: "review"` and an Opus-tier `target` from `models.yaml`; no other task may use that role. The guard also blocks the call if the guard or the validator is missing or not executable, `jq` is missing, the hook input isn't JSON, or `task` is missing or empty.
 
 **Declared:** matcher `mcp__t3-code__delegate_task`, running [`margaret-hamilton/scripts/dispatch-guard`](../margaret-hamilton/scripts/dispatch-guard). The command finds the script through `${CLAUDE_PLUGIN_ROOT}`, which Claude Code sets to the skill's own folder for hooks declared in a skill. The command checks that the guard exists before running it, because a hook pointing at a missing script doesn't block.
 
@@ -26,7 +26,7 @@ A call is blocked by exiting with code 2, and the agent sees what the hook wrote
 - Once the skill loads, the hook applies for the rest of the session, including to `delegate_task` calls that have nothing to do with Margaret.
 - Behaviour in subagents and after compaction is untested.
 
-**Porting:** reuse the script as it is and write only the config. Codex CLI and Antigravity have a `PreToolUse` hook and Gemini CLI has `BeforeTool`; each can block a call. In the config, set the matcher to that harness's name for `delegate_task`, use that harness's way of locating the script, and keep the existence check. The script needs stdin to be JSON with the handoff at `tool_input.task`; if a harness puts it elsewhere, map it in the config's command.
+**Porting:** reuse the script as it is and write only the config. Codex CLI and Antigravity have a `PreToolUse` hook and Gemini CLI has `BeforeTool`; each can block a call. In the config, set the matcher to that harness's name for `delegate_task`, use that harness's way of locating the script, and keep the existence check. The script needs stdin to be JSON with the handoff at `tool_input.task` and the call's role and target at `tool_input.role` and `tool_input.target`; if a harness puts it elsewhere, map it in the config's command.
 
 ### No file edits
 
