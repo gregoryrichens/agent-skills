@@ -22,7 +22,7 @@ Do this before creating anything in OpenDesign, even a draft.
 
 | Found | Do |
 | --- | --- |
-| A guide | Follow it, including its usage limits (for example, how often the accent may appear on one screen). Use its tokens and components. Ask only about what it leaves open, and where it has no rule (for example, tables on narrow screens), record an open proposal instead of inventing one. If Wernher also gave style instructions, compare them with the guide and flag any difference. |
+| A guide | Follow it, including its usage limits (for example, how often the accent may appear on one screen). Use its tokens and components. Ask only about what it leaves open, and where it has no rule (for example, tables on narrow screens), record an open proposal and ask the owner, instead of inventing one. If Wernher also gave style instructions, compare them with the guide and flag any difference. |
 | Only Wernher's style instructions | Apply them. Don't ask what they already answer. Ask only about gaps that would change the design. |
 | Neither | Go to step 3. This holds even when the request came from Wernher: Wernher has no visual direction to give. |
 
