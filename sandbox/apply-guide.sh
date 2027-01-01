@@ -1,12 +1,11 @@
 #!/bin/sh
-# Run inside a Docker sandbox, from the clone's main worktree on main. It:
+# Run inside a Docker sandbox. It:
 # 1. replaces the guide `sbx create` writes into each agent CLI's instructions
 #    file with sandbox/guide.md;
 # 2. puts sandbox/global-rules.md into each agent's global instructions file,
 #    between start and end markers, and rewrites only that block on later runs;
-# 3. installs a git post-merge hook that runs a copy of this script taken from
-#    HEAD after a pull in the clone's main worktree on main, so merged rules
-#    reach the files.
+# 3. installs a git post-merge hook that runs this script after a merge while
+#    main is checked out, so merged rules reach the files.
 # Nothing is changed until the inputs and every destination's markers check out.
 # A file is only ever replaced in one step, after its backup exists, so a
 # failure leaves it as it was, the hook is not installed, and the script exits
@@ -171,32 +170,9 @@ if [ "$status" = 0 ] && [ -n "$hook" ]; then
   cat > "$hook.tmp" << 'HOOK'
 #!/bin/sh
 # agent-skills:apply-guide
-# Installed by sandbox/apply-guide.sh. After a merge in the clone's main
-# worktree on main, runs the script from a copy of sandbox/ taken from HEAD, so
-# only committed content runs, and only if HEAD is already in the upstream of
-# main. It does nothing for a merge in a linked worktree or on another branch,
-# or for a local merge.
-git_dir=$(cd "$(git rev-parse --git-dir)" && pwd -P) || exit 0
-common_dir=$(cd "$(git rev-parse --git-common-dir)" && pwd -P) || exit 0
-[ "$git_dir" = "$common_dir" ] || exit 0
-[ "$(git symbolic-ref --short -q HEAD || true)" = main ] || exit 0
-top=$(git rev-parse --show-toplevel) || exit 0
-if ! git -C "$top" rev-parse --verify -q 'main@{upstream}' > /dev/null; then
-  echo "apply-guide: skipped, main has no upstream to compare with" >&2
-  exit 0
+if [ "$(git symbolic-ref --short -q HEAD)" = main ]; then
+  sh sandbox/apply-guide.sh
 fi
-if ! git -C "$top" merge-base --is-ancestor HEAD 'main@{upstream}'; then
-  echo "apply-guide: skipped, HEAD isn't in the upstream of main (a local merge?)" >&2
-  exit 0
-fi
-work=$(mktemp -d) || exit 0
-trap 'rm -rf "$work"' EXIT
-if ! git -C "$top" archive -o "$work/sandbox.tar" HEAD sandbox || ! tar -xf "$work/sandbox.tar" -C "$work"; then
-  echo "apply-guide: skipped, could not read sandbox/ from HEAD" >&2
-  exit 0
-fi
-sh "$work/sandbox/apply-guide.sh" || echo "apply-guide.sh failed after the merge" >&2
-exit 0
 HOOK
   chmod +x "$hook.tmp"
   mv "$hook.tmp" "$hook"

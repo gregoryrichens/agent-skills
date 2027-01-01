@@ -107,34 +107,9 @@ class ApplyGuideTest(unittest.TestCase):
     def test_pull_on_main_updates_the_files(self):
         self.run_script()
         self.push_new_rule_from_another_clone()
-        # The hook runs the committed script, not the working copy.
-        script = self.clone / "sandbox" / "apply-guide.sh"
-        script.write_text(script.read_text().replace("set -eu", f"set -eu\ntouch {self.home}/ran"))
         self.git(self.clone, "pull")
         for path in self.destinations:
             self.assertIn("New rule.", path.read_text())
-        self.assertFalse((self.home / "ran").exists())
-
-    def test_merge_in_a_worktree_does_not_apply_rules(self):
-        # Even with main checked out and the commit already upstream, only the main worktree counts.
-        self.run_script()
-        before = self.claude_md.read_text()
-        self.push_new_rule_from_another_clone()
-        worktree = self.root / "worktree"
-        self.git(self.clone, "worktree", "add", "--force", str(worktree), "main")
-        self.git(worktree, "pull")
-        self.assertIn("New rule.", self.rules_file(worktree).read_text())
-        self.assertEqual(self.claude_md.read_text(), before)
-
-    def test_local_branch_merge_into_main_does_not_apply_unmerged_rules(self):
-        self.run_script()
-        before = self.claude_md.read_text()
-        self.git(self.clone, "checkout", "-b", "topic")
-        self.add_rule(self.clone)
-        self.git(self.clone, "checkout", "main")
-        self.git(self.clone, "merge", "topic")
-        self.assertIn("New rule.", self.rules_file(self.clone).read_text())
-        self.assertEqual(self.claude_md.read_text(), before)
 
     def test_a_failing_run_leaves_every_destination_unchanged_and_installs_no_hook(self):
         guide, rules = self.clone / "sandbox" / "guide.md", self.rules_file(self.clone)
