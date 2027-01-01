@@ -1,11 +1,4 @@
 #!/bin/sh
-# Run inside a Docker sandbox. It:
-# 1. replaces the guide `sbx create` writes into each agent CLI's instructions
-#    file with sandbox/guide.md;
-# 2. puts sandbox/global-rules.md into each agent's global instructions file,
-#    between start and end markers, and rewrites only that block on later runs;
-# 3. installs a git post-merge hook that runs this script after a merge while
-#    main is checked out, so merged rules reach the files.
 set -eu
 dir=$(cd "$(dirname "$0")" && pwd)
 guide=$dir/guide.md
@@ -16,8 +9,6 @@ hook_id='# agent-skills:apply-guide'
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT
 
-# Read both files once, so that one that can't be read stops the script before
-# anything changes. awk takes their text from the environment.
 GUIDE_TEXT=$(cat "$guide" 2> /dev/null) || GUIDE_TEXT=
 RULES_TEXT=$(cat "$rules" 2> /dev/null) || RULES_TEXT=
 export GUIDE_TEXT RULES_TEXT
@@ -26,8 +17,6 @@ if [ -z "$GUIDE_TEXT" ] || [ -z "$RULES_TEXT" ]; then
   exit 1
 fi
 
-# Succeeds if file $1 is missing or its markers are in order: none, or one
-# start followed by one end.
 markers_ok() {
   [ ! -e "$1" ] || awk -v s="$start" -v e="$end" '
     $0 == s { seq = seq "s" }
@@ -43,8 +32,6 @@ for f in "$@"; do
   }
 done
 
-# Stop before changing anything if the clone already has a post-merge hook of
-# someone else's: this script never overwrites it.
 hook=
 if ! hooks=$(git -C "$dir" rev-parse --path-format=absolute --git-path hooks 2> /dev/null); then
   echo "post-merge hook not changed: $dir is not in a git clone"
@@ -52,7 +39,6 @@ elif [ -n "$(git -C "$dir" config --get core.hooksPath)" ]; then
   echo "post-merge hook not installed: core.hooksPath is set, so a hook there would run for other clones"
 else
   hook=$hooks/post-merge
-  # -L catches a dangling symlink, which -e does not.
   if { [ -e "$hook" ] || [ -L "$hook" ]; } && ! grep -qsF "$hook_id" "$hook"; then
     echo "stopped: $hook already exists and was not installed by this script." >&2
     echo "Move it aside, then run this script again." >&2
@@ -60,8 +46,6 @@ else
   fi
 fi
 
-# Copies file $1 to $2 unless $2 exists. The copy appears in one step, so an
-# interrupted copy is never mistaken for a backup.
 backup_once() {
   [ ! -e "$2" ] || return 0
   if cp -p "$1" "$2.new" && mv "$2.new" "$2"; then
@@ -71,8 +55,6 @@ backup_once() {
   return 1
 }
 
-# Replaces file $1 with the contents of file $2. The new content is written to
-# a copy beside $1, which then takes its place in one step.
 replace_file() {
   target=$1
   if [ -L "$target" ]; then
@@ -92,7 +74,6 @@ replace_file() {
   return 1
 }
 
-# Replaces the guide `sbx create` wrote into file $1, if it wrote one.
 replace_guide() {
   f=$1
   grep -qs '<!-- sbx:guidance start -->' "$f" || return 0
@@ -106,9 +87,6 @@ replace_guide() {
   echo "replaced Docker's guide in $f"
 }
 
-# Puts the rules block into file $1. If the file already has the block, only
-# the block is replaced. Otherwise a hand-written "# Global rules" section
-# (up to the next level-one heading) is replaced, or the block is appended.
 apply_rules() {
   f=$1
   if [ ! -d "$(dirname "$f")" ]; then

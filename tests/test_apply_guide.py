@@ -1,5 +1,3 @@
-"""Tests for sandbox/apply-guide.sh, run with a temporary HOME and throwaway repos."""
-
 import os
 import shutil
 import subprocess
@@ -36,7 +34,6 @@ class ApplyGuideTest(unittest.TestCase):
         self.home_md = home / "AGENTS.md"
         self.gemini_md = home / ".gemini" / "AGENTS.md"
         self.destinations = [self.claude_md, self.codex_md, self.home_md, self.gemini_md]
-        # A bare origin, and the clone whose main worktree the script serves.
         self.git(self.root, "init", "--bare", "-b", "main", "origin.git")
         self.git(self.root, "clone", "origin.git", "clone")
         self.clone = self.root / "clone"
@@ -155,7 +152,6 @@ class ApplyGuideTest(unittest.TestCase):
         self.assertFalse(self.hook.exists())
 
     def test_a_foreign_post_merge_hook_is_kept(self):
-        # A dangling symlink is foreign too. With core.hooksPath set, no hook is installed.
         self.hook.symlink_to(self.root / "gone")
         self.assertNotEqual(self.run_script(check=False).returncode, 0)
         self.assertTrue(self.hook.is_symlink())
