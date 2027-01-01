@@ -38,7 +38,7 @@ If the work exposes a design decision or needs coordination across changes, retu
 
 ## Starting the lead
 
-Use the Opus tier at high effort when the owner names neither a model nor an effort. If the owner names a model or tier but no effort, set no effort option, so that model's own default applies. Use any effort the owner names. Follow [provider selection](../margaret-hamilton/references/provider-selection.md) for each new lead. Launch the margaret-hamilton skill with `t3_thread_launch`, setting `modelSelection` explicitly.
+Use the Opus tier unless the owner names a model or tier. Use high effort when they name neither a model, a tier nor an effort. If they name a model or tier but no effort, set no effort option, so that model's own default applies. Otherwise use the effort they name. Follow [provider selection](../margaret-hamilton/references/provider-selection.md) for each new lead. Launch the margaret-hamilton skill with `t3_thread_launch`, setting `modelSelection` explicitly.
 
 Tell the lead to read the diagram and plan and to ask any questions. Say nothing about engineers' models. If the model or provider is unavailable, do not substitute another: tell the owner what is missing and what you recommend. Once launched, check the thread's run record shows the model you asked for, report any mismatch, and give the owner the thread's link.
 
