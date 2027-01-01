@@ -90,9 +90,9 @@ Run `claude --agent margaret-hamilton` to start a session as her. You never star
 
 1. Replaces Docker's guide with `sandbox/guide.md`, which keeps only what is true for this setup.
 2. Writes `sandbox/global-rules.md` into `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/AGENTS.md` and `~/.gemini/AGENTS.md` (the global file [Antigravity reads](https://antigravity.google/docs/rules/?tab=cli)), between `<!-- agent-skills:global-rules start -->` and `<!-- agent-skills:global-rules end -->`. Later runs rewrite only what sits between the markers: anything outside them, including text a tool adds to the file itself, is kept, and edits made inside them are overwritten. The first run replaces a hand-written `# Global rules` section (up to the next level-one heading), saves the original file as `<file>.pre-global-rules`, and says what it replaced. It skips a file whose folder doesn't exist.
-3. Installs a git `post-merge` hook in the clone, so each `git pull` there reruns the script. It never overwrites a `post-merge` hook that isn't its own: it stops with a message before changing anything, and you move the other hook aside first.
+3. Installs a git `post-merge` hook in the clone, so each `git pull` there reruns the script. It never overwrites a `post-merge` hook that isn't its own (a dangling symlink counts as another's): it stops with a message before changing anything, and you move the other hook aside first. If `core.hooksPath` is set, it installs no hook and says so, because a hook there would also run for other clones.
 
-The script checks that `sandbox/guide.md` and `sandbox/global-rules.md` exist and aren't empty before it changes anything. It replaces each file in one step after saving its backup, so a failure leaves that file as it was and the script exits non-zero.
+Before it changes anything, the script checks that `sandbox/guide.md` and `sandbox/global-rules.md` can be read and aren't empty, and that every file it will write has its markers in order (none, or one start followed by one end). If any check fails, it changes nothing and exits non-zero. It replaces each file in one step after saving its backup, so a failure later leaves that file as it was. It installs the hook only when every step succeeded.
 
 In an existing sandbox, pull this change, then run the script once by hand from the clone's main worktree with `main` checked out. Run it again after every `sbx create`:
 
@@ -102,9 +102,9 @@ sandbox/apply-guide.sh
 
 Limits:
 
-- The hook runs only after a merge or pull in the clone's main worktree while `main` is checked out. A merge in an engineer's worktree or on another branch does nothing. The hook also skips, and prints why, when `sandbox/` has uncommitted changes or when `HEAD` isn't contained in the upstream of `main` (for example after a local merge of a branch, or when `main` has no upstream). So only merged content reaches your global files. A pull that rebases local commits doesn't trigger it: run the script by hand.
+- The hook runs only after a merge or pull in the clone's main worktree while `main` is checked out. A merge in an engineer's worktree or on another branch does nothing. The hook also skips, and prints why, when `HEAD` isn't contained in the upstream of `main` (for example after a local merge of a branch, or when `main` has no upstream), or when it can't read `sandbox/` from `HEAD`. It runs the script, guide and rules as they are in `HEAD`, not your working files, so only merged content reaches your global files. A pull that rebases local commits doesn't trigger it: run the script by hand.
 - It updates only the clone where you ran the script, and only inside a sandbox. It does not touch the files on your computer.
-- The hook runs the script that was just merged, so whatever lands on `main` in `sandbox/` runs on the next pull. Review changes there before you merge them.
+- The hook runs the script that was just merged, so whatever lands on `main` in `sandbox/` runs on the next pull. Review changes there before you merge them. Because it runs a copy, it doesn't reinstall itself: after a change to the hook's text, run the script by hand.
 - Agents read the global files when they start, so a running agent keeps the rules it began with.
 
 ### After adding, renaming or deleting a skill
