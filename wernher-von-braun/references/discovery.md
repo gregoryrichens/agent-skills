@@ -34,4 +34,4 @@ Ask for alternatives with a recommendation, the unresolved decisions, and what e
 
 If a `<feature>-mockups` project exists, the owner has already worked with Dieter on it. Reuse it and ask only for missing states or changes. Never ask for a duplicate mockup.
 
-Check the returned designs against the architecture: a calendar view, for example, needs date-range availability from the data layer. Raise feasibility problems with Dieter in its thread, and put the remaining choices, with any decision Dieter left open, to the owner.
+Check the returned designs against the architecture: a calendar view, for example, needs date-range availability from the data layer. Raise feasibility problems with Dieter in its thread, and put the remaining choices to the owner.

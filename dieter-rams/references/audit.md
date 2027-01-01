@@ -24,7 +24,7 @@ Write it with `write_file`, as `mockups.md` does for the notes page: plain HTML,
 - **Findings:** every open finding by identifier, with its status (new, recurring or unverified), severity and evidence path. Resolved findings are not kept, so the next audit compares against what is open.
 - **Latest report:** the report of step 6.
 
-**Critical journeys.** Take them from the approved designs' notes (their acceptance criteria) and the guide: the tasks people must complete, each screen on the way, and each state of it. On the first audit, write the matrix into the page, put its list of screens and states in your message, and ask the owner to confirm it before checking anything. On later audits, run the same matrix every time. Check all `core` rows, and rotate the `secondary` ones: check a different few each run, and record which in the matrix.
+**Critical journeys.** Take them from the approved designs' notes (their acceptance criteria) and the guide: the tasks people must complete, each screen on the way, and each state of it. On the first audit, write the matrix into the page and ask the owner to confirm it before checking anything. On later audits, run the same matrix every time. Check all `core` rows, and rotate the `secondary` ones: check a different few each run, and record which in the matrix.
 
 ## 4. Run
 

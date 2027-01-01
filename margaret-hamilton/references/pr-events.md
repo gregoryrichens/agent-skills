@@ -25,7 +25,7 @@ Before you message me, get an independent review of the PR's current head.
 
 ## A review requests changes
 
-Start a revision straight away, without waiting for me to tell you. Its goal is to address every unresolved comment in the review. For comments that don't come with a request for changes, ask me whether to act on them, with your recommendation.
+Start a revision straight away, without waiting for me to tell you. Its goal is to address every unresolved comment in the review. For comments that don't come with a request for changes, tell me about them and act only if I say so.
 
 ## Checks fail
 

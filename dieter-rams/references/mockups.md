@@ -22,7 +22,7 @@ Do this before creating anything in OpenDesign, even a draft.
 
 | Found | Do |
 | --- | --- |
-| A guide | Follow it, including its usage limits (for example, how often the accent may appear on one screen). Use its tokens and components. Ask only about what it leaves open, and where it has no rule (for example, tables on narrow screens), record an open proposal and ask the owner, instead of inventing one. If Wernher also gave style instructions, compare them with the guide and flag any difference. |
+| A guide | Follow it, including its usage limits (for example, how often the accent may appear on one screen). Use its tokens and components. Ask only about what it leaves open, and where it has no rule (for example, tables on narrow screens), record an open proposal instead of inventing one. If Wernher also gave style instructions, compare them with the guide and flag any difference. |
 | Only Wernher's style instructions | Apply them. Don't ask what they already answer. Ask only about gaps that would change the design. |
 | Neither | Go to step 3. This holds even when the request came from Wernher: Wernher has no visual direction to give. |
 
@@ -34,7 +34,7 @@ When there is neither a guide nor style instructions:
 
 1. Collect what the owner has already said: earlier messages, the request, any brand material they pointed to.
 2. Ask only about choices still open: tone, visual density, references they like or dislike. Ask them together, in one message, each with your recommendation.
-3. In the same message, write the proposed direction in words, concrete enough to build from, and ask the owner to confirm it or say what to change:
+3. In the same message, write the proposed direction in words, concrete enough to build from, and ask the owner to confirm it:
 
    ```markdown
    Proposed visual direction for <feature>:
@@ -44,6 +44,7 @@ When there is neither a guide nor style instructions:
    - Density and spacing: <row padding, spacing grid>.
    - Components: <the few controls the mockups will use>.
    - Reference: <any named reference, or none>.
+   Confirm this and I'll start the alternatives, or tell me what to change.
    ```
 
 4. **Stop.** Create nothing in OpenDesign until the owner confirms. If the owner is unavailable, say the mockups are pending and what you are waiting for.
@@ -107,8 +108,7 @@ Send, in one message:
 - the link to each alternative, as `http://127.0.0.1:7456/projects/<project>/files/<feature>/<file>.html` (never `localhost`);
 - the desktop and narrow screenshots;
 - the comparison and your recommendation;
-- what is unchecked;
-- every open decision, such as which alternative to refine or which version to approve.
+- what is unchecked.
 
 The owner's comments in OpenDesign are feedback. Read them with `od comment list <project> <conversationId>`. If you lost the id, `GET /api/projects/<project>/conversations` lists it. Answer each comment in your summary of changes. Make a change as a new revision of the file, and say so.
 

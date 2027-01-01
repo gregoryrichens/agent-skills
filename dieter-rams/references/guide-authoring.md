@@ -53,4 +53,4 @@ Each section holds:
 
 ## After writing
 
-Ask the owner each open decision and brand gap, and say what to review first.
+Tell the owner which decisions are open, which brand gaps remain, and what to review first.
