@@ -156,7 +156,7 @@ for f in "$1" "$2" "$3"; do
 done
 for f in "$@"; do
   apply_rules "$f" || {
-    echo "failed to update the global rules in $f, which was left as it was" >&2
+    echo "failed to update the global rules in $f" >&2
     status=1
   }
 done
