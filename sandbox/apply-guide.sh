@@ -6,10 +6,6 @@
 #    between start and end markers, and rewrites only that block on later runs;
 # 3. installs a git post-merge hook that runs this script after a merge while
 #    main is checked out, so merged rules reach the files.
-# Nothing is changed until the inputs and every destination's markers check out.
-# A file is only ever replaced in one step, after its backup exists, so a
-# failure leaves it as it was, the hook is not installed, and the script exits
-# non-zero.
 set -eu
 dir=$(cd "$(dirname "$0")" && pwd)
 guide=$dir/guide.md
