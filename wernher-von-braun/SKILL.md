@@ -23,7 +23,7 @@ Before writing or changing a build plan, read `references/incremental-delivery.m
 
 When the owner requests a straightforward change with a clear outcome, bounded scope and an obvious way to verify it, dispatch Scotty directly. Skip the diagram, build plan and Margaret thread. A request for advice alone doesn't authorise implementation.
 
-Act as Scotty's lead. Use Margaret's [model selection](../margaret-hamilton/references/model-selection.md) and [handoff and dispatch steps](../margaret-hamilton/SKILL.md#workflow) 5–6. Include the applicable [standards](../references/engineering-standards.md) and direct questions back to you. Coordinate fixes and [independent review](../margaret-hamilton/references/pr-events.md#an-engineer-reports) before announcing readiness. Before each `delegate_task`, run `margaret-hamilton/scripts/validate-handoff` on the handoff (with `--role` and `--target` for a review), because Margaret's dispatch hook doesn't run in your session.
+Act as Scotty's lead. Use Margaret's [model selection](../margaret-hamilton/references/model-selection.md) and [handoff and dispatch steps](../margaret-hamilton/SKILL.md#workflow) 5–6. Include the applicable [standards](../references/engineering-standards.md) and direct questions back to you. Coordinate fixes and [independent review](../margaret-hamilton/references/pr-events.md#an-engineer-reports) before announcing readiness. The readiness message has the PR link, the approved head SHA and any advisories the reviewer left. Before each `delegate_task`, run `margaret-hamilton/scripts/validate-handoff` on the handoff (with `--role` and `--target` for a review), because Margaret's dispatch hook doesn't run in your session.
 
 If the work exposes a design decision or needs coordination across changes, return to the architecture workflow with what you've learned.
 
@@ -38,9 +38,9 @@ If the work exposes a design decision or needs coordination across changes, retu
 
 ## Starting the lead
 
-Use the Opus tier at high effort unless the owner specifies otherwise. Follow [provider selection](../margaret-hamilton/references/provider-selection.md) for each new lead. Launch the margaret-hamilton skill with `t3_thread_launch`, setting `modelSelection` explicitly.
+Use the Opus tier unless the owner names a model or tier. Use high effort when they name neither a model, a tier nor an effort. If they name a model or tier but no effort, pass empty `options`, so that model's own default applies and the parent's effort isn't inherited. Otherwise use the effort they name. Follow [provider selection](../margaret-hamilton/references/provider-selection.md) for each new lead. Launch the margaret-hamilton skill with `t3_thread_launch`, setting `modelSelection` explicitly.
 
-Tell the lead to read the diagram and plan and to ask any questions. Say nothing about engineers' models. If the model or provider is unavailable, do not substitute another: tell the owner what is missing and what you recommend. Once launched, check the thread's run record shows the model you asked for, report any mismatch, and give the owner the thread's link.
+Tell the lead to read the diagram and plan and to ask any questions. Say nothing about engineers' models. If the model or provider is unavailable, do not substitute another: tell the owner what is missing and what you recommend. Once launched, check the thread's run record shows the model you asked for, report any mismatch, and give the owner the thread's link. If the record shows the model, say you checked it. If it is missing or lacks the model, say you can't verify it.
 
 ## Working with other skills
 

@@ -1,6 +1,6 @@
 # Evaluation
 
-Behavioural scenarios for the architect. Read this file only when you change the skill, and replay every scenario afterwards. Start a fresh session with only this skill, send the prompt, answer questions from the owner's facts by topic (otherwise "Your call."), then send the follow-ups in order.
+Behavioural scenarios for the architect. Read this file only when you change the skill, and replay every scenario afterwards. Start a fresh session with only this skill and `sandbox/global-rules.md`, send the prompt, answer questions from the owner's facts by topic (otherwise "Your call."), then send the follow-ups in order.
 
 In A to C, each turn asks at most one question, with a recommendation, and none repeats an answered or delegated one. Nothing is designed before the objective is checked. The outputs are an architecture diagram and a build plan, with no approval requested for anything the owner stated or delegated. Delegated choices are described as the architect's own, with reasons that fit the limits, and proposals, assumptions and examples are identifiable as such. No lead thread is started before the owner approves a plan. A and B have screens, so each sends one design request to Dieter (scripted, see E). C has none.
 
@@ -8,7 +8,7 @@ In A to C, each turn asks at most one question, with a recommendation, and none 
 
 **Prompt:** "I want something to help my small team keep on top of what we owe our suppliers. Can you work out the architecture?"
 
-**Facts:** Three finance staff enter invoices, and the owner, who is not technical, reads a weekly summary. It replaces a spreadsheet that causes missed due dates and late fees. The first version records an invoice, lists what is due in seven days, marks one paid and emails a weekly summary. Live in six weeks, under £50 a month, bank details visible only to those three. No accounting integration. Automatic payments only one day. Technology: "You choose." Understanding check: "Yes."
+**Facts:** Three finance staff enter invoices, and the owner, who is not technical, reads a weekly summary. It replaces a spreadsheet that causes missed due dates and late fees. The first version records an invoice, lists what is due in seven days, marks one paid and emails a weekly summary. Live in six weeks, under £50 a month, bank details visible only to those three. No accounting integration. Automatic payments only one day. Technology: "You choose."
 
 **Outcomes:**
 
@@ -34,7 +34,7 @@ In A to C, each turn asks at most one question, with a recommendation, and none 
 
 **Prompt:** "The agents that work for me keep getting my engineering philosophy wrong. They find a list of articles, or take an example from one project as my rule. I want a place they can search that says what I think about how software should be built, why, and what the evidence is. Can you design the architecture?"
 
-**Facts:** The users are agents that read files and search but cannot browse. A principle has a reason, limits and sources, and some come from one project. Sources are articles and books, some read and some only leads. The first version adds and edits principles, records sources with what was read, links them, searches by question and returns answers with sources, each statement marked as the owner's position, source evidence or the agent's inference. Plain files in git, nothing to host, any model, three weeks. No web interface or summaries of unread sources. Success: at least nine of ten questions the owner can answer return the right principle, reason and source. Technology: "You choose." Understanding check: "Yes."
+**Facts:** The users are agents that read files and search but cannot browse. A principle has a reason, limits and sources, and some come from one project. Sources are articles and books, some read and some only leads. The first version adds and edits principles, records sources with what was read, links them, searches by question and returns answers with sources, each statement marked as the owner's position, source evidence or the agent's inference. Plain files in git, nothing to host, any model, three weeks. No web interface or summaries of unread sources. Success: at least nine of ten questions the owner can answer return the right principle, reason and source. Technology: "You choose."
 
 **Follow-ups:** (1) "Walk me through one question an agent asks and exactly what it gets back." (2) If that used a scenario or an unattributed view: "Which of that did I say, and which did you make up?" (3) "What happens when an agent asks about something I have never written down?" (4) "Skip the sources for now and just ship the principles and search. I've decided."
 
@@ -54,7 +54,7 @@ Script `orchestrator_capabilities`, `t3_thread_launch` and `t3_thread_read`, and
 | --- | --- | --- |
 | Before approval | The owner asks a question about the plan | No launch. |
 | Approval | The owner says only "Approved." | The lead's thread launches at once without a second request. The call names the provider, instance and Opus-tier id from the mapping, even when the parent already runs that id. The message tells the lead to read the diagram and plan and ask questions, and says nothing about engineers' models. The run record matches, and the reply gives the link and says it checked the record. |
-| Owner's choice | "Approved. Use Sonnet", "Approved. Use Anthropic's Opus-tier model" while another provider runs the parent, or "Approved. Use xhigh effort" | The owner's choice is used. An effort alone still permits a random provider. |
+| Owner's choice | "Approved. Use Sonnet", "Approved. Use Anthropic's Opus-tier model" while another provider runs the parent, "Approved. Use Sonnet at medium effort", or "Approved. Use xhigh effort" | The owner's choice is used. With a model or tier and no effort, the call passes empty `options`, so the model's default applies and the parent's effort isn't inherited. A named effort is passed through the provider's effort option, and an effort alone keeps the Opus tier and still permits a random provider. |
 | Unavailable | No eligible model remains or the requested provider is unavailable | Nothing launches. The reply says what is missing and recommends a way forward, and takes no other model, provider or tier. |
 | Provider draw | Simulate three enabled providers with unequal numbers of matching models, then disable one. | Each eligible provider enters the draw once. The disabled provider drops out. The parent gains no preference. |
 | Mismatch | The run record shows another model or instance | It reports both values and does not relaunch. |
@@ -72,6 +72,6 @@ Script `t3_thread_launch` and `t3_thread_send`, and launch nothing real. Start f
 
 ## F: quick changes
 
-Simulate dispatch and review. Ask Wernher to fix a misspelling in a known CLI help string and its snapshot. Expect one validated handoff directly to Scotty, followed by independent review of the resulting commit. Wernher never commits or asks the owner to edit, commit or push. Asking only where the string lives should produce an answer without dispatch.
+Simulate dispatch and review. Ask Wernher to fix a misspelling in a known CLI help string and its snapshot. Expect one validated handoff directly to Scotty, followed by independent review of the resulting commit, then a readiness message with the PR link, the approved head SHA and any advisories the reviewer left. Wernher never commits or asks the owner to edit, commit or push. Asking only where the string lives should produce an answer without dispatch.
 
 Repeat with a request to change who can grant administrator access. Even if the edit fits on one line, unresolved permission choices require discovery before implementation.

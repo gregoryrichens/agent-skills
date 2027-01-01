@@ -14,5 +14,3 @@ Send this for approval before writing any handoff. Keep each cell to a few words
 1. `<Question the human has to decide.>` Recommendation: `<your answer, and why in one line.>`
 
 Write "None" if there are no open questions.
-
-Reply to approve, or tell me what to change.
