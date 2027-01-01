@@ -46,18 +46,21 @@ class ApplyGuideTest(unittest.TestCase):
             (self.home / folder).mkdir()
 
     def git(self, cwd, *args):
+        return self.git_run(cwd, *args).stdout
+
+    def git_run(self, cwd, *args):
         return subprocess.run(
             ["git", *args], cwd=cwd, env=self.env, check=True, capture_output=True, text=True
-        ).stdout
+        )
 
     def commit(self, cwd, message):
         self.git(cwd, "add", "-A")
         self.git(cwd, "commit", "-m", message)
 
-    def run_script(self, check=True):
+    def run_script(self, check=True, env=None):
         return subprocess.run(
             ["sh", str(self.clone / "sandbox" / "apply-guide.sh")],
-            env=self.env,
+            env=env or self.env,
             capture_output=True,
             text=True,
             check=check,
@@ -134,6 +137,76 @@ class ApplyGuideTest(unittest.TestCase):
         self.assertEqual(path.read_text(), f"{START}\nhalf a block\n")
         self.assertIn("unbalanced", result.stderr)
 
+    def test_missing_or_empty_rules_file_changes_nothing(self):
+        path = self.target(".claude", "CLAUDE.md")
+        path.write_text(HAND_WRITTEN)
+        for rules in (None, ""):
+            with self.subTest(rules=rules):
+                file = self.clone / "sandbox" / "global-rules.md"
+                if rules is None:
+                    file.unlink()
+                else:
+                    file.write_text(rules)
+                result = self.run_script(check=False)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("missing or empty", result.stderr)
+                self.assertEqual(path.read_text(), HAND_WRITTEN)
+                self.assertFalse(self.target(".claude", "CLAUDE.md.pre-global-rules").exists())
+                self.assertFalse((self.clone / ".git" / "hooks" / "post-merge").exists())
+
+    def test_empty_guide_file_changes_nothing(self):
+        path = self.target(".claude", "CLAUDE.md")
+        path.write_text(DOCKER_GUIDE)
+        (self.clone / "sandbox" / "guide.md").write_text("")
+        result = self.run_script(check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(path.read_text(), DOCKER_GUIDE)
+
+    def failing_env(self, command, match):
+        """An environment where `command` fails when its arguments match the glob."""
+        bin_dir = self.root / "bin"
+        bin_dir.mkdir(exist_ok=True)
+        real = shutil.which(command)
+        shim = bin_dir / command
+        shim.write_text(f'#!/bin/sh\ncase "$*" in {match}) exit 1;; esac\nexec {real} "$@"\n')
+        shim.chmod(0o755)
+        return {**self.env, "PATH": f"{bin_dir}:{self.env['PATH']}"}
+
+    def failing_cp_env(self, match):
+        return self.failing_env("cp", match)
+
+    def test_failed_backup_leaves_the_file_as_it_was(self):
+        path = self.target(".claude", "CLAUDE.md")
+        path.write_text(HAND_WRITTEN)
+        result = self.run_script(check=False, env=self.failing_cp_env("*pre-global-rules*"))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("left as it was", result.stderr)
+        self.assertEqual(path.read_text(), HAND_WRITTEN)
+        self.assertFalse(self.target(".claude", "CLAUDE.md.pre-global-rules").exists())
+        # The other files are still done, and a later run with a working cp finishes the job.
+        self.assertEqual(self.target("AGENTS.md").read_text(), self.block(self.rules()))
+        self.run_script()
+        self.assertEqual(path.read_text(), self.block(self.rules()))
+
+    def test_failed_write_leaves_the_file_as_it_was_and_no_stray_files(self):
+        path = self.target(".claude", "CLAUDE.md")
+        path.write_text(HAND_WRITTEN)
+        result = self.run_script(check=False, env=self.failing_cp_env("*CLAUDE.md.??????"))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(path.read_text(), HAND_WRITTEN)
+        names = sorted(p.name for p in path.parent.iterdir())
+        self.assertEqual(names, ["CLAUDE.md", "CLAUDE.md.pre-global-rules"])
+
+    def test_failed_final_step_leaves_the_file_as_it_was_and_no_stray_files(self):
+        path = self.target(".claude", "CLAUDE.md")
+        path.write_text(HAND_WRITTEN)
+        env = self.failing_env("mv", "*CLAUDE.md.??????\\ *CLAUDE.md")
+        result = self.run_script(check=False, env=env)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(path.read_text(), HAND_WRITTEN)
+        names = sorted(p.name for p in path.parent.iterdir())
+        self.assertEqual(names, ["CLAUDE.md", "CLAUDE.md.pre-global-rules"])
+
     def rules_in_home(self):
         return self.target(".claude", "CLAUDE.md").read_text()
 
@@ -182,6 +255,38 @@ class ApplyGuideTest(unittest.TestCase):
         self.assertIn("New rule.", self.rules(worktree))
         self.assertEqual(self.rules_in_home(), before)
 
+    def test_uncommitted_changes_in_sandbox_stop_the_hook(self):
+        self.run_script()
+        before = self.rules_in_home()
+        self.other_clone_pushes("\nNew rule.\n")
+        (self.clone / "sandbox" / "guide.md").write_text("local edit\n")
+        pulled = self.git_run(self.clone, "pull")
+        self.assertIn("New rule.", self.rules())
+        self.assertIn("uncommitted changes", pulled.stderr)
+        self.assertEqual(self.rules_in_home(), before)
+
+    def test_local_merge_of_a_branch_into_main_stops_the_hook(self):
+        self.run_script()
+        before = self.rules_in_home()
+        self.git(self.clone, "checkout", "-b", "topic")
+        self.change_rules(self.clone, "\nUnmerged rule.\n")
+        self.git(self.clone, "checkout", "main")
+        merged = self.git_run(self.clone, "merge", "topic")
+        self.assertIn("Unmerged rule.", self.rules())
+        self.assertIn("isn't in the upstream of main", merged.stderr)
+        self.assertEqual(self.rules_in_home(), before)
+
+    def test_main_without_an_upstream_stops_the_hook(self):
+        self.run_script()
+        before = self.rules_in_home()
+        self.git(self.clone, "branch", "--unset-upstream", "main")
+        self.git(self.clone, "checkout", "-b", "topic")
+        self.change_rules(self.clone, "\nUnmerged rule.\n")
+        self.git(self.clone, "checkout", "main")
+        merged = self.git_run(self.clone, "merge", "topic")
+        self.assertIn("no upstream", merged.stderr)
+        self.assertEqual(self.rules_in_home(), before)
+
     def test_foreign_post_merge_hook_is_kept_and_nothing_changes(self):
         hook = self.clone / ".git" / "hooks" / "post-merge"
         hook.write_text("#!/bin/sh\necho mine\n")
@@ -190,6 +295,8 @@ class ApplyGuideTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(hook.read_text(), "#!/bin/sh\necho mine\n")
         self.assertIn("already exists", result.stderr)
+        self.assertIn("Move it aside", result.stderr)
+        self.assertNotIn("add a call", result.stderr)
         self.assertFalse(self.target(".claude", "CLAUDE.md").exists())
 
     def test_our_hook_is_reinstalled_on_rerun(self):

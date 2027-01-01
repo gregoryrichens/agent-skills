@@ -4,8 +4,10 @@
 #    file with sandbox/guide.md;
 # 2. puts sandbox/global-rules.md into each agent's global instructions file,
 #    between start and end markers, and rewrites only that block on later runs;
-# 3. installs a git post-merge hook that runs this script after every pull in
-#    the clone's main worktree on main, so merged rules reach the files.
+# 3. installs a git post-merge hook that runs this script after a pull in the
+#    clone's main worktree on main, so merged rules reach the files.
+# A file is only ever replaced in one step, after its backup exists, so a
+# failure leaves it as it was and the script exits non-zero.
 set -eu
 dir=$(cd "$(dirname "$0")" && pwd)
 guide=$dir/guide.md
@@ -16,6 +18,13 @@ hook_id='# agent-skills:apply-guide'
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT
 
+for f in "$guide" "$rules"; do
+  if [ ! -s "$f" ]; then
+    echo "stopped: $f is missing or empty, so nothing was changed." >&2
+    exit 1
+  fi
+done
+
 # Stop before changing anything if the clone already has a post-merge hook of
 # someone else's: this script never overwrites it.
 hook=
@@ -23,23 +32,58 @@ if hooks=$(git -C "$dir" rev-parse --path-format=absolute --git-path hooks 2> /d
   hook=$hooks/post-merge
   if [ -e "$hook" ] && ! grep -qsF "$hook_id" "$hook"; then
     echo "stopped: $hook already exists and was not installed by this script." >&2
-    echo "Move it aside or add a call to $dir/apply-guide.sh to it, then run this script again." >&2
+    echo "Move it aside, then run this script again." >&2
     exit 1
   fi
 else
   echo "skipped the post-merge hook: $dir is not in a git clone"
 fi
 
-for f in "$HOME/.claude/CLAUDE.md" "$HOME/.codex/AGENTS.md" "$HOME/AGENTS.md"; do
-  grep -qs '<!-- sbx:guidance start -->' "$f" || continue
-  [ -e "$f.docker-original" ] || cp "$f" "$f.docker-original"
+# Copies file $1 to $2 unless $2 exists. The copy appears in one step, so an
+# interrupted copy is never mistaken for a backup.
+backup_once() {
+  [ ! -e "$2" ] || return 0
+  if cp -p "$1" "$2.new" && mv "$2.new" "$2"; then
+    return 0
+  fi
+  rm -f "$2.new"
+  return 1
+}
+
+# Replaces file $1 with the contents of file $2. The new content is written to
+# a copy beside $1, which then takes its place in one step.
+replace_file() {
+  target=$1
+  if [ -L "$target" ]; then
+    target=$(readlink -f "$target") || return 1
+  fi
+  new=$(mktemp "$target.XXXXXX") || return 1
+  if [ -e "$target" ]; then
+    cp -p "$target" "$new" || {
+      rm -f "$new"
+      return 1
+    }
+  fi
+  if cat "$2" > "$new" && mv "$new" "$target"; then
+    return 0
+  fi
+  rm -f "$new"
+  return 1
+}
+
+# Replaces the guide `sbx create` wrote into file $1, if it wrote one.
+replace_guide() {
+  f=$1
+  grep -qs '<!-- sbx:guidance start -->' "$f" || return 0
+  backup_once "$f" "$f.docker-original" || return 1
   awk -v guide="$guide" '
     /<!-- sbx:guidance start -->/ { while ((getline l < guide) > 0) print l; close(guide); skip = 1; next }
     /<!-- sbx:(guidance|kits-section) start -->/ { skip = 1; next }
     /<!-- sbx:(guidance|kits-section) end -->/ { skip = 0; next }
-    !skip' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+    !skip' "$f" > "$tmp" || return 1
+  replace_file "$f" "$tmp" || return 1
   echo "replaced Docker's guide in $f"
-done
+}
 
 # Puts the rules block into file $1. If the file already has the block, only
 # the block is replaced. Otherwise a hand-written "# Global rules" section
@@ -83,21 +127,32 @@ apply_rules() {
     skip { next }
     { print }
     END { if (mode == "append") { if (NR > 0) print ""; printf "%s", block } }
-  ' "$src" > "$tmp"
+  ' "$src" > "$tmp" || return 1
+  # Never write a result that lost the block.
+  grep -qxF "$start" "$tmp" && grep -qxF "$end" "$tmp" || return 1
   if [ -e "$f" ] && cmp -s "$tmp" "$f"; then
     echo "global rules already current in $f"
     return 0
   fi
-  if [ -e "$f" ] && [ ! -e "$f.pre-global-rules" ]; then
-    cp "$f" "$f.pre-global-rules"
+  if [ -e "$f" ]; then
+    backup_once "$f" "$f.pre-global-rules" || return 1
   fi
-  cat "$tmp" > "$f"
+  replace_file "$f" "$tmp" || return 1
   echo "$what"
 }
 
 status=0
+for f in "$HOME/.claude/CLAUDE.md" "$HOME/.codex/AGENTS.md" "$HOME/AGENTS.md"; do
+  replace_guide "$f" || {
+    echo "failed to replace Docker's guide in $f, which was left as it was" >&2
+    status=1
+  }
+done
 for f in "$HOME/.claude/CLAUDE.md" "$HOME/.codex/AGENTS.md" "$HOME/AGENTS.md" "$HOME/.gemini/AGENTS.md"; do
-  apply_rules "$f" || status=1
+  apply_rules "$f" || {
+    echo "failed to update the global rules in $f, which was left as it was" >&2
+    status=1
+  }
 done
 
 if [ -n "$hook" ]; then
@@ -106,14 +161,27 @@ if [ -n "$hook" ]; then
 #!/bin/sh
 # agent-skills:apply-guide
 # Installed by sandbox/apply-guide.sh. Reapplies the sandbox guide and the
-# global rules after a merge in the clone's main worktree on main. A merge in
-# a linked worktree or on another branch is ignored, so unmerged rules never
-# reach the global files.
+# global rules after a merge in the clone's main worktree on main. It does
+# nothing for a merge in a linked worktree or on another branch, or when
+# sandbox/ has uncommitted changes or HEAD isn't in the upstream of main, so
+# only merged content reaches the global files.
 git_dir=$(cd "$(git rev-parse --git-dir)" && pwd -P) || exit 0
 common_dir=$(cd "$(git rev-parse --git-common-dir)" && pwd -P) || exit 0
 [ "$git_dir" = "$common_dir" ] || exit 0
 [ "$(git symbolic-ref --short -q HEAD || true)" = main ] || exit 0
 top=$(git rev-parse --show-toplevel) || exit 0
+if [ -n "$(git -C "$top" status --porcelain -- sandbox)" ]; then
+  echo "apply-guide: skipped, sandbox/ has uncommitted changes" >&2
+  exit 0
+fi
+if ! git -C "$top" rev-parse --verify -q 'main@{upstream}' > /dev/null; then
+  echo "apply-guide: skipped, main has no upstream to compare with" >&2
+  exit 0
+fi
+if ! git -C "$top" merge-base --is-ancestor HEAD 'main@{upstream}'; then
+  echo "apply-guide: skipped, HEAD isn't in the upstream of main (a local merge?)" >&2
+  exit 0
+fi
 sh "$top/sandbox/apply-guide.sh" || echo "apply-guide.sh failed after the merge" >&2
 exit 0
 HOOK
