@@ -12,7 +12,7 @@ Before you message me, get an independent review of the PR's current head.
 
 1. Dispatch it with `delegate_task`, `role: "review"`, `isolation: "worktree"` and the reviewer target from `model-selection.md`. The task is `Use the code-reviewer skill.`, a blank line, then frontmatter with `kind: review`, `pr` (its URL) and `head` (the head SHA, read from GitHub), then the intended outcome, the requirements, the base SHA, the standards repository and commit the handoff cites, and any earlier findings.
 2. Dispatch a new review of the whole PR every time, so I can open each reviewer's thread.
-3. If the reviewer requests changes, send its blockers to the engineer as a revision and review again when it reports. To dispute a finding, answer in the reviewer's thread. If you still disagree, ask me with both arguments and your recommendation. A reviewer that withdraws its last blocker still has to approve the head, in its thread.
+3. If the reviewer requests changes, send the blockers you accept to the engineer as a revision and review again when it reports. To dispute a finding, answer in the reviewer's thread. If you still disagree, ask me with both arguments and your recommendation. A reviewer that withdraws its last blocker still has to approve the head, in its thread.
 4. If a revision touches files outside the original scope, ask me before you accept it, then review the whole PR again.
 5. Apart from a decision you need from me, message me only once a reviewer has approved the head GitHub shows now. If the head has moved, review it again.
 
@@ -25,7 +25,7 @@ Before you message me, get an independent review of the PR's current head.
 
 ## A review requests changes
 
-Start a revision straight away, without waiting for me to tell you. Its goal is to address every unresolved comment in the review. For comments that don't come with a request for changes, tell me about them and act only if I say so.
+Start a revision straight away, without waiting for me to tell you. Its goal is to address the unresolved comments that hold up; answer each of the others with why you reject it. For comments that don't come with a request for changes, tell me about them and act only if I say so.
 
 ## Checks fail
 
