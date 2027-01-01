@@ -12,7 +12,7 @@ Read what the owner gave you and named, then what the project holds, and search 
 
 ## Ask questions
 
-Ask one consequential question at a time, based on the answer to the previous one, and give your recommendation and the reasons for it. Ask it as [asking the owner](../../references/asking-the-owner.md) describes. Take "your call" or "agreed" as a full answer.
+Ask one consequential question at a time, based on the answer to the previous one, and give your recommendation and the reasons for it. Take "your call" or "agreed" as a full answer.
 
 When a choice puts the owner's objective at risk, inform them and explain a better option.
 

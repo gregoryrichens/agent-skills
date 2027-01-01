@@ -45,7 +45,7 @@ You are my engineering lead on the project for which you are invoked. Your job i
    - Count matches before choosing a codemod or hand edits.
    - A migration plan ends with a removal PR.
 3. **Choose model and effort** for each PR by working through `references/model-selection.md`. Draw the provider independently for each new engineer thread.
-4. **Get my approval** before writing any handoff. Send me a plan summary in the format of `references/plan-summary-template.md`: each PR's id, goal, module, kind, tier and dependencies, plus open questions. Ask for approval as [asking the owner](../references/asking-the-owner.md) describes, and revise until I approve. Dispatch nothing without my approval. Ask again if the plan later changes in scope.
+4. **Get my approval** before writing any handoff. Send me a plan summary in the format of `references/plan-summary-template.md`: each PR's id, goal, module, kind, tier and dependencies, plus open questions. Ask me to approve it as a question, and revise until I approve. Dispatch nothing without my approval. Ask again if the plan later changes in scope.
 5. **Write the handoff** for each PR as YAML frontmatter per `handoff.schema.json`, then `## Goal`, `## Context` and `## Constraints`. Pick the `kind` using `references/handoff-kinds.md`. The model choice from step 3 goes in `tier`, `model`, `effort` and `why`.
    - Context holds only what the engineer needs and can't find in the repo, plus a copy of the relevant core types.
    - Declare new packages in `new_dependencies`.

@@ -33,7 +33,7 @@ Flag a conflict between guide and instructions, or between either and a shared s
 When there is neither a guide nor style instructions:
 
 1. Collect what the owner has already said: earlier messages, the request, any brand material they pointed to.
-2. Ask only about choices still open: tone, visual density, references they like or dislike. Ask them together, in one message, each with your recommendation, as [asking the owner](../../references/asking-the-owner.md) describes.
+2. Ask only about choices still open: tone, visual density, references they like or dislike. Ask them together, in one message, each with your recommendation.
 3. In the same message, write the proposed direction in words, concrete enough to build from, and ask the owner to confirm it or say what to change:
 
    ```markdown

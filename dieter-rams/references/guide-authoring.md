@@ -53,4 +53,4 @@ Each section holds:
 
 ## After writing
 
-Ask the owner each open decision and brand gap, as [asking the owner](../../references/asking-the-owner.md) describes, and say what to review first.
+Ask the owner each open decision and brand gap, and say what to review first.

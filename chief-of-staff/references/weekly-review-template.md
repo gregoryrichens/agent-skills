@@ -22,8 +22,6 @@
 
 -
 
-Ask each one in your reply too, as [asking the owner](../../references/asking-the-owner.md) describes.
-
 ## Calendar check
 
 - Meetings to cancel, delegate or prepare for:

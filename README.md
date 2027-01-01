@@ -82,15 +82,28 @@ done
 
 Run `claude --agent margaret-hamilton` to start a session as her. You never start engineers yourself: she creates each one with `delegate_task`, on whichever provider suits the task.
 
-### 5. Replace Docker's sandbox guide (Docker Sandboxes only)
+### 5. Set up the sandbox guide and global rules (Docker Sandboxes only)
 
 `sbx create` writes Docker's stock guide into `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and `~/AGENTS.md`, so every agent reads it on every run. It assumes Docker's default setup, which conflicts with this one: it tells agents to have you store your personal GitHub token (`sbx secret set github -t "$(gh auth token)"`), and that pushing from the sandbox is pre-authorized. See [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/).
 
-After every `sbx create`, replace it with `sandbox/guide.md`, which keeps only what is true for this setup:
+`sandbox/apply-guide.sh` fixes that and keeps your global rules current. It does three things:
+
+1. Replaces Docker's guide with `sandbox/guide.md`, which keeps only what is true for this setup.
+2. Writes `sandbox/global-rules.md` into `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/AGENTS.md` and `~/.gemini/AGENTS.md` (the global file [Antigravity reads](https://antigravity.google/docs/rules/?tab=cli)), between `<!-- agent-skills:global-rules start -->` and `<!-- agent-skills:global-rules end -->`. Later runs rewrite only what sits between the markers. The first run replaces a hand-written `# Global rules` section (up to the next level-one heading), saves the original file as `<file>.pre-global-rules`, and says what it replaced. It skips a file whose folder doesn't exist.
+3. Installs a git `post-merge` hook in the clone, so each `git pull` there reruns the script. It never overwrites a `post-merge` hook that isn't its own: it stops with a message, and you move the other hook aside first.
+
+In an existing sandbox, pull this change, then run the script once by hand from the clone's main worktree with `main` checked out. Run it again after every `sbx create`:
 
 ```bash
 sandbox/apply-guide.sh
 ```
+
+Limits:
+
+- The hook runs only after a merge or pull in the clone's main worktree while `main` is checked out. A merge in an engineer's worktree or on another branch does nothing, so unmerged rules never reach your global files. A pull that rebases local commits doesn't trigger it: run the script by hand.
+- It updates only the clone where you ran the script, and only inside a sandbox. It does not touch the files on your computer.
+- The hook runs the script that was just merged, so whatever lands on `main` in `sandbox/` runs on the next pull. Review changes there before you merge them.
+- Agents read the global files when they start, so a running agent keeps the rules it began with.
 
 ### After adding, renaming or deleting a skill
 
@@ -104,12 +117,12 @@ find ~/.claude/skills ~/.agents/skills ~/.claude/agents -maxdepth 1 -type l ! -e
 
 To update, run `git pull` inside the repo folder. The symlinks pick up changes straight away.
 
-### 6. Open a shared file from an installed skill
+### 6. Open the engineering standards from an installed skill
 
-The skills link to `references/engineering-standards.md` and `references/asking-the-owner.md` in this repo. An installed skill is a symlink, so a relative link from the skill's own folder can point at the wrong place. From an installed skill, open a file with this command, replacing `<this skill's base directory>` with the folder the skill loaded from and `<file>` with `engineering-standards` or `asking-the-owner`:
+The skills link to `references/engineering-standards.md` in this repo. An installed skill is a symlink, so a relative link from the skill's own folder can point at the wrong place. From an installed skill, open the file with this command, replacing `<this skill's base directory>` with the folder the skill loaded from:
 
 ```bash
-cat "$(dirname "$(readlink -f "<this skill's base directory>")")/references/<file>.md"
+cat "$(dirname "$(readlink -f "<this skill's base directory>")")/references/engineering-standards.md"
 ```
 
 ## Checks
